@@ -1,15 +1,21 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { mutate, violates } from '../audit.ts'
 import {
   clientIp, endSession, insertUser, openUser, passwordCols, rateLimit, requires, sealUser, startSession, viewer,
   type App, type UserRow,
 } from '../auth.ts'
 import { CONSENT_VERSION, MIN } from '../config.ts'
+import { dropPending, pending, type GoogleUser } from '../google.ts'
+import { periods } from '../plans.ts'
 import { blindIndex, hashPassword, sameText, sha256 } from '../crypto.ts'
 import { body } from '../validate.ts'
 import * as v from '../validate.ts'
 
 export const account = new Hono<App>()
+
+async function pendingUser(c: Context<App>): Promise<GoogleUser> {
+  return (await pending(c)) ?? v.fail(400, 'O tempo para concluir passou. Entre com o Google de novo.')
+}
 
 const taken = () => v.fail(409, 'Já existe uma conta com este e-mail ou CPF. Tente entrar.')
 
@@ -17,29 +23,32 @@ account.get('/me', async (c) => {
   const who = await viewer(c)
   if (!who) return c.json({ user: null })
   const row = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(who.id).first<UserRow>()
-  return c.json({ user: { ...(await openUser(c.env, row!)), barberId: who.barberId } })
+  return c.json({ user: { ...(await openUser(c.env, row!)), barberId: who.barberId, periods: await periods(c.env, who.id) } })
 })
 
 account.post('/register', async (c) => {
   await rateLimit(c, 'register', clientIp(c), 10, 60 * MIN)
   const b = await body(c)
   if (b.consent !== true) v.fail(400, 'É preciso aceitar o aviso de privacidade.')
+  const google = b.google ? await pendingUser(c) : null
   const id = crypto.randomUUID()
   const cols = {
     ...(await sealUser(c.env, id, {
-      name: v.str(b.name, 'seu nome', 120, 3), email: v.email(b.email), phone: v.phone(b.phone),
+      name: v.str(b.name, 'seu nome', 120, 3), email: google?.email ?? v.email(b.email), phone: v.phone(b.phone),
       cpf: v.cpf(b.cpf), birth: v.birth(b.birth),
     })),
-    ...(await passwordCols(c.env, v.derivedPassword(b.password))),
+    // Quem vem do Google não cria senha.
+    ...(google ? { google_idx: await blindIndex(c.env, 'google', google.sub) } : await passwordCols(c.env, v.derivedPassword(b.password))),
     consent_version: CONSENT_VERSION, consent_at: Date.now(),
   }
   try {
     await mutate(c.env, [insertUser(c.env, id, 'client', cols)],
-      { actorId: id, actorRole: 'client', action: 'conta.criada', entity: 'user', entityId: id, data: { aceite: CONSENT_VERSION } })
+      { actorId: id, actorRole: 'client', action: 'conta.criada', entity: 'user', entityId: id, data: { aceite: CONSENT_VERSION, google: !!google } })
   } catch (e) {
     if (violates(e, 'users.')) taken()
     throw e
   }
+  if (google) dropPending(c)
   await startSession(c, id)
   return c.json({ ok: true }, 201)
 })
@@ -51,10 +60,22 @@ account.post('/login', async (c) => {
   await rateLimit(c, 'login-ip', clientIp(c), 40, 15 * MIN)
   await rateLimit(c, 'login', email, 8, 15 * MIN)
   const row = await c.env.DB.prepare(
-    'SELECT id, password_salt, password_hash FROM users WHERE email_idx = ? AND deleted_at IS NULL',
-  ).bind(await blindIndex(c.env, 'email', email)).first<{ id: string; password_salt: string | null; password_hash: string | null }>()
+    'SELECT id, role, password_salt, password_hash FROM users WHERE email_idx = ? AND deleted_at IS NULL',
+  ).bind(await blindIndex(c.env, 'email', email)).first<{ id: string; role: string; password_salt: string | null; password_hash: string | null }>()
   const hash = await hashPassword(c.env, row?.password_salt ?? 'inexistente', derived)
   if (!row?.password_hash || !sameText(hash, row.password_hash)) return v.fail(401, 'E-mail ou senha não conferem.')
+  if (b.google) {
+    const google = await pendingUser(c)
+    if (google.email !== email) v.fail(400, `Entre com ${google.email} para ligar esta conta ao Google.`)
+    try {
+      await mutate(c.env, [c.env.DB.prepare('UPDATE users SET google_idx = ? WHERE id = ?').bind(await blindIndex(c.env, 'google', google.sub), row.id)],
+        { actorId: row.id, actorRole: row.role, action: 'conta.google_ligado', entity: 'user', entityId: row.id })
+    } catch (e) {
+      if (violates(e, 'users.')) v.fail(409, 'Esta conta Google já está ligada a outro cadastro.')
+      throw e
+    }
+    dropPending(c)
+  }
   await startSession(c, row.id)
   return c.json({ ok: true })
 })
@@ -102,7 +123,7 @@ account.post('/setup', async (c) => {
     if (!owner) return v.fail(404, 'Este e-mail não é o da conta do dono.')
     const { password_salt, password_hash } = await passwordCols(c.env, v.derivedPassword(b.password))
     await mutate(c.env, [
-      c.env.DB.prepare('UPDATE users SET password_salt = ?, password_hash = ? WHERE id = ?').bind(password_salt, password_hash, owner.id),
+      c.env.DB.prepare('UPDATE users SET password_salt = ?, password_hash = ?, google_idx = NULL WHERE id = ?').bind(password_salt, password_hash, owner.id),
       c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(owner.id),
     ], { actorId: owner.id, actorRole: 'admin', action: 'conta.acesso_recuperado', entity: 'user', entityId: owner.id })
     await startSession(c, owner.id)
@@ -149,10 +170,13 @@ account.get('/me/export', requires(), async (c) => {
         AND revision = CASE a.status WHEN 'done' THEN a.revision ELSE 1 END) AS services
      FROM appointments a JOIN barbers b ON b.id = a.barber_id WHERE a.client_id = ? ORDER BY a.starts_at`,
   ).bind(id).all()
+  const { results: paid } = await c.env.DB.prepare(
+    'SELECT plan_name, amount_cents, payment, starts_at, ends_at, created_at, voided_at FROM plan_payments WHERE client_id = ? ORDER BY created_at',
+  ).bind(id).all()
   c.header('content-disposition', 'attachment; filename="meus-dados.json"')
   return c.json({
     conta: await openUser(c.env, row!), criada_em: row!.created_at,
-    aceite_privacidade: { versao: row!.consent_version, em: row!.consent_at }, agendamentos: results,
+    aceite_privacidade: { versao: row!.consent_version, em: row!.consent_at }, agendamentos: results, assinatura: paid,
   })
 })
 
@@ -164,7 +188,7 @@ account.delete('/me', requires('client'), async (c) => {
   await mutate(c.env, [
     c.env.DB.prepare(
       `UPDATE users SET deleted_at = ?, name_enc = NULL, email_enc = NULL, phone_enc = NULL, cpf_enc = NULL, birth_enc = NULL,
-       email_idx = NULL, phone_idx = NULL, cpf_idx = NULL, password_salt = NULL, password_hash = NULL WHERE id = ?`,
+       email_idx = NULL, phone_idx = NULL, cpf_idx = NULL, google_idx = NULL, password_salt = NULL, password_hash = NULL WHERE id = ?`,
     ).bind(Date.now(), id),
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM password_links WHERE user_id = ?').bind(id),

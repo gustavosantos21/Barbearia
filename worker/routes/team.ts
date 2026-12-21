@@ -138,20 +138,23 @@ team.get('/report', async (c) => {
   const offset = Math.max(0, Number(c.req.query('offset')) || 0)
   const only = scope(c.get('viewer'))
   const range = 'a.starts_at >= ? AND a.starts_at < ? AND (? IS NULL OR a.barber_id = ?)'
-  const [barbers, payments, rows] = await c.env.DB.batch([
+  const [barbers, payments, rows, club] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT b.id, b.display_name AS name, sum(a.status = 'done') AS done, sum(a.status = 'no_show') AS no_show,
          sum(a.status = 'cancelled') AS cancelled, sum(a.status = 'scheduled' AND a.ends_at < ?) AS unclosed,
+         sum(a.status = 'done' AND EXISTS (SELECT 1 FROM appointment_items WHERE appointment_id = a.id AND revision = a.revision AND covered = 1)) AS by_plan,
          coalesce(sum(a.total_cents), 0) AS total
        FROM appointments a JOIN barbers b ON b.id = a.barber_id WHERE ${range} GROUP BY b.id ORDER BY total DESC`,
     ).bind(Date.now(), start, end, only, only),
     c.env.DB.prepare(`SELECT payment, count(*) AS n, sum(total_cents) AS total FROM appointments a
       WHERE ${range} AND status = 'done' GROUP BY payment ORDER BY total DESC`).bind(start, end, only, only),
     c.env.DB.prepare(`${appointmentList} WHERE ${range} ORDER BY a.starts_at LIMIT 101 OFFSET ?`).bind(start, end, only, only, offset),
+    // Entra no dia em que o pagamento foi registrado, não no período que ele cobre.
+    c.env.DB.prepare('SELECT count(*) AS n, coalesce(sum(amount_cents), 0) AS total FROM plan_payments WHERE voided_at IS NULL AND created_at >= ? AND created_at < ?').bind(start, end),
   ])
   const list = rows.results as unknown as ListedAppointment[]
   return c.json({
-    barbers: barbers.results, payments: payments.results, more: list.length > 100,
+    barbers: barbers.results, payments: payments.results, club: only ? null : club.results[0], more: list.length > 100,
     appointments: await Promise.all(list.slice(0, 100).map((r) => present(c.env, r, false))),
   })
 })

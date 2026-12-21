@@ -7,6 +7,9 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 - **Cliente:** cria conta, escolhe serviços, barbeiro e horário, remarca, cancela, baixa os próprios dados e exclui a conta.
 - **Barbeiro:** administra a própria parte. Veja a tabela abaixo.
 - **Dono:** acesso mestre, altera tudo.
+- **Agenda da semana:** o painel abre na semana, de segunda a domingo, com os dias sem expediente marcados como folga.
+- **Assinaturas (Club Santos):** o dono registra a mensalidade recebida e o cliente corta à vontade por um mês. O que está no plano sai por R$ 0 no encerramento, e o resto é cobrado.
+- **Entrar com o Google:** opcional. [Como ligar](docs/LOGIN-GOOGLE.md).
 - **Google Agenda:** cada horário vai para a agenda do barbeiro escolhido. Compromisso pessoal marcado lá fecha o horário no site.
 
 ## Quem pode o quê
@@ -18,7 +21,8 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 | Fechamento e planilha | Só o dele | De todos |
 | Corrigir atendimento encerrado | Só o dele e no mesmo dia, com motivo | Qualquer dia, com motivo |
 | Reabrir atendimento encerrado ou cancelado | Não | Sim, com motivo |
-| Preços e serviços | Não | Sim |
+| Preços, serviços e planos | Não | Sim |
+| Registrar ou estornar pagamento de assinatura | Não. Só vê se o cliente está em dia | Sim |
 | Cadastro de clientes, CPF e links de senha | Não. Vê nome e celular na agenda | Sim |
 | Incluir ou desativar barbeiro, trocar o acesso dele | Não | Sim |
 | Ver a auditoria | Não | Sim |
@@ -58,6 +62,7 @@ Abra `http://localhost:8787/primeiro-acesso` e use o `SETUP_TOKEN` que está no 
 
 - [Hospedagem: custos e passo a passo](docs/HOSPEDAGEM.md)
 - [Ligar o Google Agenda](docs/GOOGLE-AGENDA.md)
+- [Ligar o login com o Google](docs/LOGIN-GOOGLE.md)
 
 ## Como os dados são protegidos
 
@@ -78,6 +83,13 @@ O limite disso: a criptografia protege contra vazamento do banco e de cópias de
 - O banco recusa alterar ou apagar registros de auditoria e serviços prestados.
 - Cada registro leva um selo calculado a partir do anterior. **Conferir registros** refaz a conta e aponta onde algo foi mexido. A conferência não percebe se alguém com acesso ao banco apagar os registros mais recentes, do fim da lista.
 - O fechamento destaca serviço feito diferente do marcado, valor fora da tabela, cancelamento pela equipe e atendimento sem encerrar.
+
+## Como a assinatura funciona
+
+- Cada pagamento libera um período de um mês, gravado em `plan_payments`. O cliente está em dia enquanto houver um período valendo na data do atendimento.
+- Pagar antes de vencer emenda no período atual. Pagar atrasado começa no dia do pagamento, ou na data que o dono informar.
+- Pagamento errado é estornado com motivo, nunca apagado. Não há cobrança automática nem renovação sozinha.
+- Para receber pelo site no futuro, o serviço de pagamento só precisa incluir uma linha em `plan_payments`. O resto do sistema já lê de lá.
 
 ## Código
 

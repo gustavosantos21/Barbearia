@@ -1,4 +1,4 @@
-import type { Item, Status } from './api'
+import type { Item, Period, Status } from './api'
 
 const zone = { timeZone: 'America/Sao_Paulo' }
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -37,6 +37,23 @@ export const names = (items: Item[]) => items.map((i) => i.name).join(' + ')
 export const sum = (items: { price_cents: number | null }[]) =>
   items.some((i) => i.price_cents === null) ? null : items.reduce((t, i) => t + i.price_cents!, 0)
 
+/** Serviços que a assinatura cobre numa data. */
+export const coveredAt = (periods: Period[], at: number) => periods.find((p) => p.starts_at <= at && p.ends_at > at)?.services ?? []
+/** Valor a pagar, já sem o que a assinatura cobre. */
+export function due(items: { id: string; price_cents: number | null }[], covered: string[]) {
+  const rest = items.filter((i) => !covered.includes(i.id))
+  if (items.length && !rest.length) return 'Incluso no seu plano'
+  return `${brl(sum(rest))}${rest.length < items.length ? ', o resto está no seu plano' : ''}`
+}
+
+/** Último dia de um período, que termina à meia-noite. */
+export const dayBefore = (ms: number) => shortDay(ms - 1)
+export function planState(ends: number) {
+  const days = Math.ceil((ends - Date.now()) / 864e5)
+  if (days <= 0) return `Venceu em ${dayBefore(ends)}`
+  return days <= 5 ? `Vence em ${dayBefore(ends)}, ${days === 1 ? 'hoje' : `faltam ${days} dias`}` : `Em dia até ${dayBefore(ends)}`
+}
+
 const digits = (s: string) => s.replace(/\D/g, '')
 export const maskCpf = (s: string) => digits(s).slice(0, 11)
   .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2')
@@ -51,7 +68,7 @@ export function toCents(s: string) {
 export const fromCents = (c: number | null) => (c === null ? '' : (c / 100).toFixed(2).replace('.', ','))
 
 export const STATUS: Record<Status, string> = { scheduled: 'Marcado', done: 'Concluído', no_show: 'Não veio', cancelled: 'Cancelado' }
-export const PAYMENTS: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', outro: 'Outro' }
+export const PAYMENTS: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', outro: 'Outro', plano: 'Plano' }
 /** "5541999990000" vira "(41) 99999-0000". */
 export const phoneText = (phone: string) => phone.replace(/^55(?=\d{10,11}$)/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
 

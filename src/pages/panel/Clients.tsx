@@ -2,16 +2,18 @@ import { useState, type FormEvent } from 'react'
 import { Share } from '../../components/Share'
 import { Alert, Dialog, Field, Loading } from '../../components/ui'
 import { api } from '../../lib/api'
-import { maskCpf, maskPhone, shortDay, whatsapp } from '../../lib/format'
+import { maskCpf, maskPhone, planState, shortDay, whatsapp } from '../../lib/format'
 import { useAction, useLoad } from '../../lib/state'
+import { PlanDialog } from './Plans'
 
-interface Client { id: string; name: string; email: string; phone: string; cpf: string; visits: number; lastVisit: number | null }
+interface Client { id: string; name: string; email: string; phone: string; cpf: string; visits: number; lastVisit: number | null; plan: { name: string; ends_at: number } | null }
 
 export function Clients() {
   const [q, setQ] = useState('')
   const [offset, setOffset] = useState(0)
   const { data, error, loading, reload } = useLoad<{ clients: Client[]; more: boolean }>(`/admin/clients?${new URLSearchParams({ q, offset: String(offset) })}`)
   const [open, setOpen] = useState<Client | null>(null)
+  const [plan, setPlan] = useState<Client | null>(null)
   const search = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setOffset(0); setQ(String(new FormData(e.currentTarget).get('q')))
@@ -29,8 +31,8 @@ export function Clients() {
         <ul className="ledger">
           {data.clients.map((c) => (
             <li key={c.id}>
-              <div><b>{c.name}</b><p>{maskPhone(c.phone)}, CPF {c.cpf}</p><small>{c.visits ? `${c.visits} ${c.visits === 1 ? 'atendimento' : 'atendimentos'}, último em ${shortDay(c.lastVisit!)}` : 'Ainda não foi atendido'}</small></div>
-              <div className="end"><button type="button" className="btn small" onClick={() => setOpen(c)}>Abrir</button></div>
+              <div><b>{c.name}</b><p>{maskPhone(c.phone)}, CPF {c.cpf}</p><small>{c.visits ? `${c.visits} ${c.visits === 1 ? 'atendimento' : 'atendimentos'}, último em ${shortDay(c.lastVisit!)}` : 'Ainda não foi atendido'}</small>{c.plan && <em>{c.plan.name}: {planState(c.plan.ends_at).toLowerCase()}</em>}</div>
+              <div className="end"><button type="button" className="btn small ghost" onClick={() => setPlan(c)}>Assinatura</button><button type="button" className="btn small" onClick={() => setOpen(c)}>Abrir</button></div>
             </li>
           ))}
         </ul>
@@ -39,6 +41,7 @@ export function Clients() {
           {data.more && !q && <button type="button" className="btn small ghost" onClick={() => setOffset(offset + 30)}>Próximos</button>}
         </div>
       </>}
+      {plan && <PlanDialog person={plan} onClose={() => setPlan(null)} onDone={reload} />}
       {open && <Detail c={open} onClose={() => setOpen(null)} onDone={reload} />}
     </>
   )

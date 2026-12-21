@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { TimePicker } from '../components/TimePicker'
 import { Alert, Dialog, Field, Loading } from '../components/ui'
 import { api, type Appointment } from '../lib/api'
-import { brl, dateOf, hour, longDay, maskCpf, maskPhone, names, STATUS, sum } from '../lib/format'
+import { brl, coveredAt, dateOf, due, hour, longDay, maskCpf, maskPhone, names, planState, STATUS, whatsapp } from '../lib/format'
 import { useAction, useLoad, useShop, useUser } from '../lib/state'
 
 export function Account() {
@@ -40,7 +40,7 @@ export function Account() {
         {next.map((a) => (
           <motion.article key={a.id} className="ticket" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 60 }}>
             <div><b>{hour(a.starts_at)}</b><span>{longDay(a.starts_at)}</span></div>
-            <p>{names(a.services)} com {a.barber}<br /><span>{brl(sum(a.services))}</span></p>
+            <p>{names(a.services)} com {a.barber}<br /><span>{due(a.services, coveredAt(user.periods, a.starts_at))}</span></p>
             {locked(a) ? <p className="quiet">Para mudar em cima da hora, fale com a barbearia.</p> : (
               <div className="row">
                 <button type="button" className="btn small" onClick={() => show({ kind: 'move', a })}>Remarcar</button>
@@ -52,10 +52,17 @@ export function Account() {
       </AnimatePresence>
       <Link className="btn" to="/agendar">Marcar horário</Link>
 
+      {user.role === 'client' && shop && <>
+        <h2>Minha assinatura</h2>
+        {user.periods[0] ? <p className={user.periods[0].ends_at > Date.now() ? 'verdict' : 'verdict bad'}><b>{user.periods[0].name}.</b> {planState(user.periods[0].ends_at)}.</p>
+          : <p>Com o Club Santos você paga uma vez por mês e vem quantas vezes quiser.</p>}
+        <div className="row"><a className="btn small ghost" target="_blank" rel="noreferrer" href={whatsapp(shop.shop.phone, user.periods[0] ? `Oi! Quero renovar meu plano ${user.periods[0].name}.` : 'Oi! Quero assinar o Club Santos.')}>{user.periods[0] ? 'Renovar pelo WhatsApp' : 'Assinar pelo WhatsApp'}</a></div>
+      </>}
+
       {past.length > 0 && <>
         <h2>Histórico</h2>
         <ul className="menu">
-          {past.map((a) => <li key={a.id}><b>{names(a.services)}</b><span>{longDay(a.starts_at)}, {a.barber}</span><span>{a.status === 'done' ? brl(a.total_cents) : a.status === 'scheduled' ? 'Aguardando a barbearia' : STATUS[a.status]}</span></li>)}
+          {past.map((a) => <li key={a.id}><b>{names(a.services)}</b><span>{longDay(a.starts_at)}, {a.barber}</span><span>{a.status === 'done' ? (a.payment === 'plano' ? 'Pelo plano' : brl(a.total_cents)) : a.status === 'scheduled' ? 'Aguardando a barbearia' : STATUS[a.status]}</span></li>)}
         </ul>
       </>}
 

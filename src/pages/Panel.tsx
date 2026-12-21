@@ -5,13 +5,14 @@ import { useLoad, useUser } from '../lib/state'
 import { Agenda } from './panel/Agenda'
 import { Audit } from './panel/Audit'
 import { Clients } from './panel/Clients'
+import { Plans } from './panel/Plans'
 import { Report } from './panel/Report'
 import { Services } from './panel/Services'
 import { Team } from './panel/Team'
 
 const OWNER = [
-  ['', 'Agenda'], ['fechamento', 'Fechamento'], ['auditoria', 'Auditoria'],
-  ['equipe', 'Equipe'], ['servicos', 'Serviços'], ['clientes', 'Clientes'],
+  ['', 'Agenda'], ['clientes', 'Clientes'], ['assinaturas', 'Assinaturas'], ['fechamento', 'Fechamento'],
+  ['equipe', 'Equipe'], ['servicos', 'Serviços'], ['auditoria', 'Auditoria'],
 ]
 const BARBER = [['', 'Agenda'], ['fechamento', 'Meu fechamento'], ['equipe', 'Meus horários']]
 
@@ -46,6 +47,7 @@ export default function Panel() {
           <Route path="auditoria" element={<Audit />} />
           <Route path="servicos" element={<Services />} />
           <Route path="clientes" element={<Clients />} />
+          <Route path="assinaturas" element={<Plans />} />
         </>}
         <Route path="*" element={<Navigate to="/painel" replace />} />
       </Routes>

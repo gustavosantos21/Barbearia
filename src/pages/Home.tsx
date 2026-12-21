@@ -12,12 +12,10 @@ import { useShop } from '../lib/state'
 
 const ROUTE = 'https://www.google.com/maps/dir/?api=1&destination=Barbearia+Santos+Rua+Joaquim+Nabuco+865+S%C3%A3o+Jos%C3%A9+dos+Pinhais'
 
-/** Planos do Club Santos, como no Instagram da barbearia. A assinatura é combinada pelo WhatsApp. */
-const PLANS = [
-  { name: 'Corte ilimitado', price_cents: 8990, about: 'Cabelo sempre alinhado.' },
-  { name: 'Barba ilimitada', price_cents: 9990, about: 'Fazer a barba em casa, nunca mais.' },
-  { name: 'Corte e barba ilimitado', price_cents: 15990, about: 'Visual completo em dia.', top: true },
-]
+/** Frases do Instagram para os planos do Club Santos. Nome e preço vêm do painel; a assinatura é combinada pelo WhatsApp. */
+const ABOUT: Record<string, string> = {
+  corte: 'Cabelo sempre alinhado.', barba: 'Fazer a barba em casa, nunca mais.', completo: 'Visual completo em dia. É o plano top da casa.',
+}
 
 function Band({ names }: { names: string[] }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -78,20 +76,20 @@ export function Home() {
         </ul>
       </section>
 
-      <section className="club" id="planos">
+      {!!data?.plans.length && <section className="club" id="planos">
         <Title as="h2" lines={['Club', 'Santos.']} />
         <p>Um valor por mês, sem contar quantas vezes você vem. Todo plano dá desconto em serviços e produtos.</p>
         <ul>
-          {PLANS.map((plan) => (
-            <li key={plan.name} className={plan.top ? 'card-gold' : undefined}>
-              {plan.top && <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }} />}
-              <div><h3>{plan.name}</h3><p>{plan.about}{plan.top && ' É o plano top da casa.'}</p></div>
+          {data.plans.map((plan) => (
+            <li key={plan.id} className={plan.id === 'completo' ? 'card-gold' : undefined}>
+              {plan.id === 'completo' && <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }} />}
+              <div><h3>{plan.name}</h3><p>{ABOUT[plan.id]}</p></div>
               <p className="price"><b>{brl(plan.price_cents)}</b> por mês</p>
-              {data && <a className="btn" href={whatsapp(data.shop.phone, `Oi! Quero saber mais sobre o plano ${plan.name} do Club Santos.`)} target="_blank" rel="noreferrer" aria-label={`Perguntar sobre o plano ${plan.name} no WhatsApp`}>Perguntar no WhatsApp</a>}
+              <a className="btn" href={whatsapp(data.shop.phone, `Oi! Quero saber mais sobre o plano ${plan.name} do Club Santos.`)} target="_blank" rel="noreferrer" aria-label={`Perguntar sobre o plano ${plan.name} no WhatsApp`}>Perguntar no WhatsApp</a>
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <section className="block visit">
         <Title as="h2" lines={['Venha', 'visitar.']} />

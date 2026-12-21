@@ -6,8 +6,10 @@ import { addDays, brl, dateOf, dateTime, fromCents, names, PAYMENTS, STATUS, wee
 import { useAction, useLoad, useUser } from '../../lib/state'
 
 interface Data {
-  barbers: { id: string; name: string; done: number; no_show: number; cancelled: number; unclosed: number; total: number }[]
+  barbers: { id: string; name: string; done: number; no_show: number; cancelled: number; unclosed: number; by_plan: number; total: number }[]
   payments: { payment: string; n: number; total: number }[]
+  /** Mensalidades recebidas no período. Só o dono vê. */
+  club: { n: number; total: number } | null
   appointments: StaffAppointment[]; more: boolean
 }
 
@@ -44,7 +46,7 @@ export function Report() {
   const added = extra?.key === path ? extra : null
   const rows = [...(data?.appointments ?? []), ...(added?.list ?? [])]
   const more = added ? added.more : data?.more
-  const total = data?.barbers.reduce((t, b) => t + b.total, 0) ?? 0
+  const total = (data?.barbers.reduce((t, b) => t + b.total, 0) ?? 0) + (data?.club?.total ?? 0)
   const count = data?.barbers.reduce((t, b) => t + b.done, 0) ?? 0
   const top = Math.max(1, ...(data?.barbers.map((b) => b.total) ?? []))
   const shown = only ? rows.filter((a) => flags(a).length) : rows
@@ -58,9 +60,9 @@ export function Report() {
     while (state.more) state = await loadMore(state.list)
     const lines = state.list.map((a) => [
       dateTime(a.starts_at), a.barber, a.client, STATUS[a.status], names(a.booked), names(a.performed),
-      fromCents(a.list_cents), fromCents(a.total_cents), a.payment ? PAYMENTS[a.payment] : '', a.note, flags(a).join('; '), a.id,
+      fromCents(a.list_cents), fromCents(a.total_cents), a.payment ? PAYMENTS[a.payment] : '', names(a.performed.filter((s) => s.covered)), a.note, flags(a).join('; '), a.id,
     ])
-    const csv = [['Data', 'Barbeiro', 'Cliente', 'Situação', 'Marcado', 'Realizado', 'Tabela', 'Cobrado', 'Pagamento', 'Motivo', 'Conferir', 'Código'], ...lines]
+    const csv = [['Data', 'Barbeiro', 'Cliente', 'Situação', 'Marcado', 'Realizado', 'Tabela', 'Cobrado', 'Pagamento', 'Pelo plano', 'Motivo', 'Conferir', 'Código'], ...lines]
       .map((l) => l.map(cell).join(';')).join('\r\n')
     const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
     Object.assign(document.createElement('a'), { href: url, download: `fechamento-${range[0]}-a-${range[1]}.csv` }).click()
@@ -82,7 +84,10 @@ export function Report() {
       {!data ? loading && <Loading /> : <>
         <div className="totals">
           <div><motion.b key={total} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>{brl(total)}</motion.b><span>{count} {count === 1 ? 'atendimento concluído' : 'atendimentos concluídos'}</span></div>
-          <ul>{data.payments.map((p) => <li key={p.payment}><span>{PAYMENTS[p.payment]}</span><b>{brl(p.total)}</b></li>)}</ul>
+          <ul>
+            {data.payments.filter((p) => p.payment !== 'plano').map((p) => <li key={p.payment}><span>{PAYMENTS[p.payment]}</span><b>{brl(p.total)}</b></li>)}
+            {!!data.club?.n && <li><span>Assinaturas ({data.club.n})</span><b>{brl(data.club.total)}</b></li>}
+          </ul>
         </div>
         {admin && data.barbers.length > 0 && <h2>Por barbeiro</h2>}
         <div className="bars">
@@ -90,7 +95,7 @@ export function Report() {
             <div key={b.id}>
               <p><b>{b.name}</b><span>{brl(b.total)}</span></p>
               <div className="track"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: b.total / top }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} /></div>
-              <small>{[many(b.done, 'concluído'), b.no_show && many(b.no_show, 'falta'), b.cancelled && many(b.cancelled, 'cancelado'), b.unclosed && `${b.unclosed} sem encerrar`].filter(Boolean).join(', ')}</small>
+              <small>{[many(b.done, 'concluído'), b.by_plan && `${b.by_plan} pelo plano`, b.no_show && many(b.no_show, 'falta'), b.cancelled && many(b.cancelled, 'cancelado'), b.unclosed && `${b.unclosed} sem encerrar`].filter(Boolean).join(', ')}</small>
             </div>
           ))}
         </div>
@@ -101,7 +106,7 @@ export function Report() {
             <li key={a.id}>
               <span>{dateTime(a.starts_at)}</span>
               <div><b>{names(a.performed.length ? a.performed : a.booked)}</b><p>{a.client}, com {a.barber}{a.note && `. Motivo: ${a.note}`}</p>{flags(a).map((f) => <em key={f}>{f}</em>)}</div>
-              <span>{a.status === 'done' ? brl(a.total_cents) : STATUS[a.status]}</span>
+              <span>{a.status === 'done' ? (a.payment === 'plano' ? 'Pelo plano' : brl(a.total_cents)) : STATUS[a.status]}</span>
             </li>
           ))}
         </ul>

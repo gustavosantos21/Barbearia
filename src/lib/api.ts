@@ -37,19 +37,28 @@ export async function derivePassword(email: string, password: string) {
 export interface User {
   id: string; role: 'client' | 'barber' | 'admin'; name: string; email: string; phone: string | null
   cpf: string | null; birth: string | null; barberId: string | null
+  /** Períodos pagos da assinatura, do mais novo para o mais antigo. */
+  periods: Period[]
 }
+export interface Period { name: string; services: string[]; starts_at: number; ends_at: number }
+export interface Plan { id: string; name: string; price_cents: number; services: string[]; active?: number }
+/** Expediente de um dia. Sem abertura, é folga. */
+export interface WorkDay { date: string; opens: number | null; closes: number | null; reason: string | null }
 export interface Service { id: string; name: string; kind: 'corte' | 'barba' | 'bigode' | 'outro'; duration_min: number; price_cents: number | null }
 export interface Shop {
   shop: { name: string; address: string; phone: string }
+  plans: Plan[]; google: boolean
   services: Service[]; barbers: { id: string; name: string }[]; hours: { weekday: number; opens: number; closes: number }[]
   today: string; lastDay: string; changeMin: number
 }
-export interface Item { id: string; name: string; price_cents: number | null }
+export interface Item { id: string; name: string; price_cents: number | null; covered?: number }
 export type Status = 'scheduled' | 'done' | 'no_show' | 'cancelled'
-export interface Appointment { id: string; starts_at: number; ends_at: number; status: Status; total_cents: number | null; barber_id: string; barber: string; services: Item[] }
+export interface Appointment { id: string; starts_at: number; ends_at: number; status: Status; total_cents: number | null; payment: string | null; barber_id: string; barber: string; services: Item[] }
 export interface StaffAppointment {
   id: string; starts_at: number; ends_at: number; status: Status; barber_id: string; barber: string; client: string; phone?: string | null
   booked: Item[]; performed: Item[]; list_cents: number | null; total_cents: number | null; payment: string | null; note: string | null
   created_role: string
+  /** Assinatura que vale na data do atendimento. */
+  plan: { name: string; services: string[] } | null
 }
 export interface Slot { at: number; barbers: string[] }

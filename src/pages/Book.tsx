@@ -5,7 +5,7 @@ import { TimePicker } from '../components/TimePicker'
 import { Alert, Loading } from '../components/ui'
 import { api } from '../lib/api'
 import { clearDraft, readDraft, saveDraft, type Draft } from '../lib/draft'
-import { brl, hour, longDay, minutes, sum } from '../lib/format'
+import { brl, coveredAt, due, hour, longDay, minutes } from '../lib/format'
 import { useAction, useShop, useUser } from '../lib/state'
 import { useTone, wipe, type Tone } from '../lib/wipe'
 
@@ -37,6 +37,7 @@ export function Book() {
 
   const picked = shop.services.filter((s) => draft.services.includes(s.id))
   const length = picked.reduce((t, s) => t + s.duration_min, 0)
+  const covered = coveredAt(user?.periods ?? [], draft.at ?? Date.now())
   const barber = shop.barbers.find((b) => b.id === draft.barber)
   const to = (n: number) => wipe(() => { action.setError(''); setStep(n); scrollTo(0, 0) }, n < step)
   const title = picked.map((s) => s.name).join(' + ')
@@ -77,7 +78,7 @@ export function Book() {
                   <button key={s.id} type="button" aria-pressed={on} onClick={() => setDraft({
                     ...draft, at: null, services: on ? draft.services.filter((x) => x !== s.id) : [...draft.services, s.id],
                   })}>
-                    <b>{s.name}</b><span>{minutes(s.duration_min)}<br />{brl(s.price_cents)}</span><i />
+                    <b>{s.name}</b><span>{minutes(s.duration_min)}<br />{covered.includes(s.id) ? 'No seu plano' : brl(s.price_cents)}</span><i />
                   </button>
                 )
               })}
@@ -98,7 +99,7 @@ export function Book() {
               <div><dt>Quando</dt><dd>{longDay(draft.at)}, às {hour(draft.at)}</dd></div>
               <div><dt>Serviços</dt><dd>{title} ({minutes(length)})</dd></div>
               <div><dt>Barbeiro</dt><dd>{barber?.name ?? 'Quem estiver mais livre'}</dd></div>
-              <div><dt>Valor</dt><dd>{brl(sum(picked))}</dd></div>
+              <div><dt>Valor</dt><dd>{due(picked, covered)}</dd></div>
               <div><dt>Onde</dt><dd>{shop.shop.address}</dd></div>
             </dl>
           )}
