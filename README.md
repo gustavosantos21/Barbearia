@@ -36,6 +36,8 @@ Na primeira visita pelo celular, o site mostra um passo a passo animado para pô
 2. Abra a pasta extraída e dê dois cliques em `Abrir no Windows.cmd`. Na primeira vez ele baixa o que precisa, sem instalar nada no Windows.
 3. O navegador abre em `http://localhost:8787`. Feche a janela preta para parar.
 
+Com o site aberto, `node scripts/contas-teste.mjs` cria um dono, um barbeiro e um cliente de teste. As senhas são sorteadas e ficam em `contas-de-teste.txt`, na mesma pasta do banco.
+
 O banco e as chaves de teste ficam na pasta `.barbearia-santos` do seu usuário, então continuam lá quando você baixa uma versão nova. Apague essa pasta para começar do zero. Use só dados inventados: esta cópia é para teste.
 
 ## Rodar no computador para programar
