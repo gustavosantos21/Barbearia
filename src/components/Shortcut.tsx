@@ -89,7 +89,7 @@ function Phone({ kind, scene }: { kind: Browser; scene: Scene }) {
           )}
           {scene === 'confirm' && (
             <motion.div key="confirm" className="ask-install" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }}>
-              <div className="named"><span className="app"><Mark /></span><span>Santos</span></div>
+              <div className="named"><img className="app" src="/icone.svg" alt="" /><span>Santos</span></div>
               <p className="confirm"><span>Cancelar</span><b>{kind === 'samsung' ? 'Adicionar' : 'Instalar'}<Tap /></b></p>
             </motion.div>
           )}
@@ -103,13 +103,13 @@ function Phone({ kind, scene }: { kind: Browser; scene: Scene }) {
           {scene === 'add' && (
             <motion.div key="add" className="over" {...RISE}>
               <p className="confirm"><span>Cancelar</span><b>Adicionar<Tap /></b></p>
-              <div className="named"><span className="app"><Mark /></span><span>Santos</span></div>
+              <div className="named"><img className="app" src="/icone.svg" alt="" /><span>Santos</span></div>
             </motion.div>
           )}
           {scene === 'home' && (
             <motion.div key="home" className="desk" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               {Array.from({ length: 8 }, (_, i) => i === 5
-                ? <motion.div key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.35 }}><span className="app"><Mark /></span>Santos</motion.div>
+                ? <motion.div key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.35 }}><img className="app" src="/icone.svg" alt="" />Santos</motion.div>
                 : <div key={i}><span className="app off" /></div>)}
             </motion.div>
           )}

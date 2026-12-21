@@ -336,7 +336,7 @@ dialog::backdrop { background: #12110f99; }
 .ask-install { position: absolute; inset: 1.6rem 1rem auto; border-radius: 22px; background: #f4f3ef; padding: .8rem; box-shadow: 0 8px 30px #12110f40; }
 .ask-install .confirm { justify-content: flex-end; gap: 1.6rem; margin: .8rem .6rem .2rem; }
 .sheet .phone { margin-top: .8rem; }
-.app { display: grid; place-items: center; width: 2.7rem; aspect-ratio: 1; border-radius: 12px; background: var(--black); color: var(--accent-gold); } .app .mark { font-size: 2rem; }
+.app { width: 2.7rem; aspect-ratio: 1; border-radius: 12px; background: var(--black); }
 .app.off { background: #12110f1a; }
 .desk { position: absolute; inset: 1.6rem 0 0; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; justify-items: center; gap: 1rem 0; background: #dcdad3; text-align: center; }
 .tap { position: absolute; inset: 50% auto auto 50%; width: 2.6rem; height: 2.6rem; margin: -1.3rem; border-radius: 50%; background: #f0aa1c80; border: 2px solid var(--accent-gold); }
