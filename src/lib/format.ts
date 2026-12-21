@@ -52,6 +52,9 @@ export const fromCents = (c: number | null) => (c === null ? '' : (c / 100).toFi
 
 export const STATUS: Record<Status, string> = { scheduled: 'Marcado', done: 'Concluído', no_show: 'Não veio', cancelled: 'Cancelado' }
 export const PAYMENTS: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', outro: 'Outro' }
+/** "5541999990000" vira "(41) 99999-0000". */
+export const phoneText = (phone: string) => phone.replace(/^55(?=\d{10,11}$)/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
+
 export const whatsapp = (phone: string, text = '') =>
   `https://wa.me/${phone.startsWith('55') && phone.length > 11 ? phone : `55${phone}`}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 
