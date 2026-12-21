@@ -9,7 +9,7 @@
   --bg: #ecebe6; --fg: #12110f; --dim: #5f5c55; --line: #12110f2b; --fill: #fbfaf7; --strong: #12110f; --on: #fff; --accent: #bb7900;
   color-scheme: light; accent-color: #12110f;
 }
-:root[data-tone=ink], .card-ink, .menu-screen, .end-page {
+:root[data-tone=ink], .card-ink, .menu-screen, .end-page, .club {
   --bg: #12110f; --fg: #f3f1ea; --dim: #a8a499; --line: #ffffff2e; --fill: #24221e; --strong: #f0aa1c; --on: #12110f; --accent: #f0aa1c;
   color-scheme: dark; accent-color: #f0aa1c;
 }
@@ -111,10 +111,24 @@ button { cursor: pointer; }
 .card h3 { font-size: clamp(5rem, 25vw, 13rem); font-weight: 640; letter-spacing: -.036em; line-height: .9; margin-top: auto; padding-bottom: 1.6rem; }
 .card div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .9rem 1rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
 
+.club { background: var(--bg); color: var(--fg); padding: 5rem var(--pad); border-radius: 32px; }
+.club .title { font-size: clamp(3.9rem, 18vw, 8rem); }
+.club > p { max-width: 27rem; margin: 1.4rem 0 2.6rem; font-size: 1.1rem; line-height: 1.45; }
+.club li { position: relative; display: grid; gap: 1.3rem; padding: 1.7rem 0 1.9rem; border-top: 1px solid var(--line); }
+.club li.card-gold { margin: 0 calc(var(--pad) * -.75); padding-inline: calc(var(--pad) * .75); border: 0; color: var(--fg); }
+.club li > i { position: absolute; inset: 0; z-index: 0; background: var(--bg); border-radius: 22px; transform-origin: 0 50%; }
+.club li > :not(i) { position: relative; margin: 0; }
+.club h3 { font-size: clamp(1.9rem, 8vw, 2.9rem); letter-spacing: -.036em; line-height: 1; }
+.club li div p { color: var(--dim); }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; }
+.price b { font-size: clamp(3.2rem, 15vw, 4.6rem); font-weight: 640; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .visit { display: grid; gap: 2.4rem; }
+.where { font-size: 1.15rem; margin-bottom: 1rem; }
+.where a { display: inline-flex; align-items: center; min-height: 44px; }
 .hours li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); font-size: 1.15rem; }
 .hours li:last-child { border-bottom: 1px solid var(--line); margin-bottom: 1.4rem; }
-.hours b { font-weight: 640; letter-spacing: -.03em; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.hours b { flex: none; white-space: nowrap; font-weight: 640; letter-spacing: -.03em; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 
 .end-page { background: var(--bg); color: var(--fg); padding: 5rem var(--pad) 0; overflow: hidden; border-radius: 32px 32px 0 0; }
 .end-page > .btn { margin: 2rem 0 4rem; }
@@ -291,6 +305,8 @@ dialog::backdrop { background: #12110f99; }
   .statement { margin: 0; }
   .slot-about { height: 27rem; top: 9rem; right: auto; left: 9vw; }
   .card { padding: 2.2rem 2.4rem; }
+  .club { padding-block: 7rem; }
+  .club li { grid-template-columns: 1.1fr 1fr auto; align-items: center; gap: 2rem; padding-block: 2.2rem; }
   .visit { grid-template-columns: 1fr 1fr; }
   .page.booking:not(.success) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: 5vw; }
   .booking .title { font-size: min(9.4vw, 9.5rem); }
