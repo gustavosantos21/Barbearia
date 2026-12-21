@@ -165,7 +165,8 @@ export async function move(env: Env, viewer: Viewer, a: Appointment, barberId: s
 function mayClose(viewer: Viewer, a: Appointment, note: string | null) {
   if (a.status === 'cancelled') fail(409, 'Este agendamento foi cancelado.')
   if (a.status !== 'scheduled') {
-    if (viewer.role !== 'admin') fail(403, 'Só o administrador corrige um atendimento já encerrado.')
+    if (viewer.role !== 'admin' && localDate(a.starts_at) !== localDate(Date.now()))
+      fail(403, 'Você só corrige atendimentos de hoje. Para os outros dias, peça ao dono.')
     if (!note) fail(400, 'Escreva o motivo da correção.')
   }
   if (a.starts_at > Date.now() + 60 * MIN) fail(409, 'Ainda não chegou a hora deste atendimento.')
@@ -201,6 +202,16 @@ export async function noShow(env: Env, viewer: Viewer, a: Appointment, note: str
   await change(env, viewer, a, a.status === 'scheduled' ? 'atendimento.falta' : 'atendimento.corrigido',
     { status: 'no_show', closed_by: viewer.id, closed_at: Date.now(), list_cents: null, total_cents: null, payment: null, note },
     { situacao: 'no_show', motivo: note, antes: a.status === 'scheduled' ? undefined : { situacao: a.status, cobrado: a.total_cents } })
+}
+
+/** Desfaz um encerramento ou cancelamento. Só o dono chega aqui. */
+export async function reopen(env: Env, viewer: Viewer, a: Appointment, note: string) {
+  if (a.status === 'scheduled') fail(409, 'Este agendamento já está aberto.')
+  await change(env, viewer, a, 'atendimento.reaberto',
+    { status: 'scheduled', closed_by: null, closed_at: null, list_cents: null, total_cents: null, payment: null, note: null },
+    { motivo: note, antes: { situacao: a.status, cobrado: a.total_cents } },
+    // O cancelamento liberou o horário; os outros encerramentos não.
+    a.status === 'cancelled' ? [takeSlots(env, a.id, a.barber_id, a.starts_at, a.ends_at)] : [])
 }
 
 export { SLOT }

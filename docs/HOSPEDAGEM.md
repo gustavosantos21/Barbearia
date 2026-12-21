@@ -32,7 +32,7 @@ A conta deve ser do dono da barbearia, com verificação em duas etapas ligada: 
    ```
 
 3. Copiar o `database_id` mostrado para o `wrangler.jsonc`.
-4. Gerar as chaves e **guardar em um gerenciador de senhas**. Sem `ENCRYPTION_KEYS`, os dados dos clientes não podem mais ser lidos por ninguém.
+4. Gerar as chaves e **guardar em um gerenciador de senhas**. Sem `ENCRYPTION_KEYS`, os dados dos clientes não podem mais ser lidos por ninguém. O `SETUP_TOKEN` também serve para o dono recuperar a conta se perder a senha, então só ele deve ter esse código.
 
    ```sh
    npm run chaves

@@ -66,3 +66,7 @@ export async function verify(env: Env, afterSeq: number, limit = 200) {
   }
   return { brokenAt: null, checked: results.length, last: results.at(-1)?.seq ?? afterSeq, more: results.length === limit }
 }
+
+export const event = (
+  viewer: { id: string; role: string }, action: string, entity: string, entityId: string | null, data?: Record<string, unknown>,
+): AuditEvent => ({ actorId: viewer.id, actorRole: viewer.role, action, entity, entityId, data })

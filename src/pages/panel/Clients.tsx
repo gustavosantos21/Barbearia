@@ -63,8 +63,11 @@ function Detail({ c, onClose, onDone }: { c: Client; onClose: () => void; onDone
       <Alert>{error}</Alert>
       {link ? <Share path={link} phone={c.phone} name={c.name} /> : editing ? (
         <form onSubmit={save}>
+          <Field label="Nome completo" name="name" defaultValue={c.name} minLength={3} required />
+          <Field label="Celular" name="phone" type="tel" defaultValue={maskPhone(c.phone)} onInput={(e) => { e.currentTarget.value = maskPhone(e.currentTarget.value) }} required />
           <Field label="E-mail" name="email" type="email" defaultValue={c.email} required hint="Se mudar, o cliente cria uma senha nova" />
           <Field label="CPF" name="cpf" inputMode="numeric" placeholder={c.cpf} hint="Em branco mantém o atual" onInput={(e) => { e.currentTarget.value = maskCpf(e.currentTarget.value) }} />
+          <Field label="Data de nascimento" name="birth" type="date" hint="Em branco mantém a atual" />
           <button className="btn" disabled={busy}>Salvar</button>
         </form>
       ) : <>
@@ -76,7 +79,7 @@ function Detail({ c, onClose, onDone }: { c: Client; onClose: () => void; onDone
         </dl>
         <div className="row">
           {!full && <button type="button" className="btn small ghost" disabled={busy} onClick={() => void run(async () => setFull(await api(`/admin/clients/${c.id}/reveal`, { body: {} })))}>Ver CPF completo</button>}
-          <button type="button" className="btn small ghost" onClick={() => setEditing(true)}>Corrigir CPF ou e-mail</button>
+          <button type="button" className="btn small ghost" onClick={() => setEditing(true)}>Editar dados</button>
           <button type="button" className="btn small ghost" disabled={busy} onClick={() => void run(async () => setLink((await api<{ link: string }>(`/admin/users/${c.id}/password-link`, { body: {} })).link))}>Link de senha</button>
         </div>
         {!full && <p className="quiet">Abrir o CPF completo fica registrado na auditoria.</p>}

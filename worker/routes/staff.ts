@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { openName, openPhone, requires, type App, type Viewer } from '../auth.ts'
-import { book, cancel, complete, getAppointment, move, noShow, PAYMENTS, pickServices, SLOT } from '../booking.ts'
+import { book, cancel, complete, getAppointment, move, noShow, PAYMENTS, pickServices, reopen, SLOT } from '../booking.ts'
 import { DAY, type Env } from '../config.ts'
 import { decryptOr } from '../crypto.ts'
 import { isDate, nextDate, startOfDay } from '../time.ts'
@@ -100,6 +100,12 @@ staff.post('/appointments/:id/no-show', async (c) => {
 staff.post('/appointments/:id/cancel', async (c) => {
   const who = c.get('viewer')
   await cancel(c.env, who, await mine(c.env, who, c.req.param('id')), str((await body(c)).note, 'o motivo', 200))
+  return c.json({ ok: true })
+})
+
+staff.post('/appointments/:id/reopen', requires('admin'), async (c) => {
+  const who = c.get('viewer')
+  await reopen(c.env, who, await mine(c.env, who, c.req.param('id')), str((await body(c)).note, 'o motivo', 200))
   return c.json({ ok: true })
 })
 

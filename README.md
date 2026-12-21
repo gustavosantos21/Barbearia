@@ -5,9 +5,26 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 ## O que faz
 
 - **Cliente:** cria conta, escolhe serviços, barbeiro e horário, remarca, cancela, baixa os próprios dados e exclui a conta.
-- **Barbeiro:** vê a agenda do dia, inclui encaixe, encerra o atendimento e passa clientes para outro barbeiro.
-- **Dono:** faz tudo isso para a equipe toda, define preços, horários e folgas, confere o fechamento e a auditoria.
+- **Barbeiro:** administra a própria parte. Veja a tabela abaixo.
+- **Dono:** acesso mestre, altera tudo.
 - **Google Agenda:** cada horário vai para a agenda do barbeiro escolhido. Compromisso pessoal marcado lá fecha o horário no site.
+
+## Quem pode o quê
+
+| | Barbeiro | Dono |
+| --- | --- | --- |
+| Agenda, encaixe, encerrar, mover e cancelar | Só a dele | De todos |
+| Horário de trabalho, pausas, folgas e Google Agenda | Só os dele | De todos, e fecha a barbearia toda |
+| Fechamento e planilha | Só o dele | De todos |
+| Corrigir atendimento encerrado | Só o dele e no mesmo dia, com motivo | Qualquer dia, com motivo |
+| Reabrir atendimento encerrado ou cancelado | Não | Sim, com motivo |
+| Preços e serviços | Não | Sim |
+| Cadastro de clientes, CPF e links de senha | Não. Vê nome e celular na agenda | Sim |
+| Incluir ou desativar barbeiro, trocar o acesso dele | Não | Sim |
+| Ver a auditoria | Não | Sim |
+| Alterar a auditoria | Não | Não |
+
+Se o dono perder a senha, ele entra em `/primeiro-acesso`, escolhe **Já tenho conta e perdi a senha** e usa o `SETUP_TOKEN`. Por isso o código precisa ficar guardado, e só com ele.
 
 ## Rodar no computador
 

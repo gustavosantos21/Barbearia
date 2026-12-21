@@ -47,12 +47,12 @@ describe('horários', () => {
     const { admin, barbers } = await shop('Rafa')
     const day = workday()
     const hours = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: 600, closes: 1200, break_start: 720, break_end: 780 }))
-    expect((await admin.call('PATCH', `/admin/barbers/${barbers[0].id}`, { name: 'Rafa', active: true, hours })).status).toBe(200)
+    expect((await admin.call('PATCH', `/staff/barbers/${barbers[0].id}`, { name: 'Rafa', active: true, hours })).status).toBe(200)
     const free = (await slots(admin, day)).map((s) => s.at)
     expect(free).toContain(at(day, '11:15'))
     expect(free).not.toContain(at(day, '11:30'))
     expect(free).toContain(at(day, '13:00'))
-    await admin.post('/admin/time-off', { from: day, to: day })
+    await admin.post('/staff/time-off', { from: day, to: day })
     expect(await slots(admin, day)).toEqual([])
     expect(await slots(admin, '2020-01-06')).toEqual([])
     const c = await newClient()
@@ -102,7 +102,7 @@ describe('atendimento', () => {
     expect((await admin.post(`/staff/appointments/${id}/complete`, { ...done, totalCents: 7500, note: 'valor digitado errado' })).status).toBe(200)
 
     const d = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10)
-    const report = (await admin.get(`/admin/report?from=${d(-25)}&to=${d(1)}`)).body
+    const report = (await admin.get(`/staff/report?from=${d(-25)}&to=${d(1)}`)).body
     expect(report.barbers).toEqual([expect.objectContaining({ name: 'Ana', done: 1, total: 7500 })])
     expect(report.appointments[0].booked.map((s: any) => s.name)).toEqual(['Corte'])
     expect(report.appointments[0].performed.map((s: any) => s.name).sort()).toEqual(['Barba', 'Corte'])

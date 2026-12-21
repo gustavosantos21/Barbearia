@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Alert, Field, Loading, Toggle } from '../../components/ui'
 import { api, type StaffAppointment } from '../../lib/api'
 import { addDays, brl, dateOf, dateTime, fromCents, names, PAYMENTS, STATUS, weekdayOf } from '../../lib/format'
-import { useAction, useLoad } from '../../lib/state'
+import { useAction, useLoad, useUser } from '../../lib/state'
 
 interface Data {
   barbers: { id: string; name: string; done: number; no_show: number; cancelled: number; unclosed: number; total: number }[]
@@ -30,6 +30,7 @@ const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const cell = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`
 
 export function Report() {
+  const admin = useUser().user!.role === 'admin'
   const today = dateOf(Date.now())
   const monday = addDays(today, -((weekdayOf(today) + 6) % 7))
   const presets = { dia: [today, today], semana: [monday, addDays(monday, 6)], mes: [`${today.slice(0, 8)}01`, today] } as const
@@ -37,7 +38,7 @@ export function Report() {
   const [range, setRange] = useState<readonly [string, string]>(presets.dia)
   const [only, setOnly] = useState(false)
   const [extra, setExtra] = useState<{ key: string; list: StaffAppointment[]; more: boolean } | null>(null)
-  const path = `/admin/report?from=${range[0]}&to=${range[1]}`
+  const path = `/staff/report?from=${range[0]}&to=${range[1]}`
   const { data, error, loading } = useLoad<Data>(path)
   const action = useAction()
   const added = extra?.key === path ? extra : null
@@ -68,7 +69,7 @@ export function Report() {
 
   return (
     <>
-      <div className="head"><h1>Fechamento</h1><button type="button" className="btn small" disabled={!rows.length || action.busy} onClick={() => void download()}>Baixar planilha</button></div>
+      <div className="head"><h1>{admin ? 'Fechamento' : 'Meu fechamento'}</h1><button type="button" className="btn small" disabled={!rows.length || action.busy} onClick={() => void download()}>Baixar planilha</button></div>
       <Toggle label="Período" value={preset} onChange={(p) => { setPreset(p); if (p !== 'outro') setRange(presets[p as keyof typeof presets]) }}
         options={[{ value: 'dia', label: 'Hoje' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mês' }, { value: 'outro', label: 'Outro' }]} />
       {preset === 'outro' && (
@@ -83,9 +84,9 @@ export function Report() {
           <div><motion.b key={total} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>{brl(total)}</motion.b><span>{count} {count === 1 ? 'atendimento concluído' : 'atendimentos concluídos'}</span></div>
           <ul>{data.payments.map((p) => <li key={p.payment}><span>{PAYMENTS[p.payment]}</span><b>{brl(p.total)}</b></li>)}</ul>
         </div>
-        {data.barbers.length > 0 && <h2>Por barbeiro</h2>}
+        {admin && data.barbers.length > 0 && <h2>Por barbeiro</h2>}
         <div className="bars">
-          {data.barbers.map((b) => (
+          {admin && data.barbers.map((b) => (
             <div key={b.id}>
               <p><b>{b.name}</b><span>{brl(b.total)}</span></p>
               <div className="track"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: b.total / top }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} /></div>

@@ -10,15 +10,16 @@ interface Entry { seq: number; at: number; action: string; entity: string; entit
 const ACTIONS: Record<string, string> = {
   'agendamento.criado': 'Marcou horário', 'agendamento.cancelado': 'Cancelou horário', 'agendamento.remarcado': 'Remarcou horário',
   'agendamento.transferido': 'Passou para outro barbeiro', 'atendimento.concluido': 'Concluiu atendimento',
-  'atendimento.corrigido': 'Corrigiu atendimento', 'atendimento.falta': 'Registrou falta',
+  'atendimento.corrigido': 'Corrigiu atendimento', 'atendimento.falta': 'Registrou falta', 'atendimento.reaberto': 'Reabriu atendimento',
   'conta.criada': 'Criou conta', 'conta.primeiro_acesso': 'Fez o primeiro acesso', 'conta.senha_trocada': 'Trocou a senha',
   'conta.dados_alterados': 'Alterou os próprios dados', 'conta.excluida': 'Excluiu a conta', 'conta.link_de_senha': 'Gerou link de senha',
-  'cliente.cpf_visualizado': 'Viu um CPF completo', 'cliente.dados_corrigidos': 'Corrigiu CPF ou e-mail de cliente',
+  'cliente.cpf_visualizado': 'Viu um CPF completo', 'cliente.dados_corrigidos': 'Alterou dados de cliente',
   'equipe.barbeiro_incluido': 'Incluiu barbeiro', 'equipe.barbeiro_alterado': 'Alterou barbeiro',
+  'equipe.acesso': 'Gerou acesso de barbeiro', 'conta.acesso_recuperado': 'Recuperou o acesso do dono',
   'equipe.folga_incluida': 'Incluiu folga', 'equipe.folga_removida': 'Removeu folga',
   'servico.incluido': 'Incluiu serviço', 'servico.alterado': 'Alterou serviço',
 }
-const ROLES: Record<string, string> = { client: 'cliente', barber: 'barbeiro', admin: 'administrador' }
+const ROLES: Record<string, string> = { client: 'cliente', barber: 'barbeiro', admin: 'dono' }
 
 export function Audit() {
   const { data: shop } = useShop()
@@ -59,7 +60,8 @@ export function Audit() {
     if (d.cobrado !== undefined && d.servicos) return `${d.servicos.join(' + ')}, ${brl(d.cobrado)} no ${PAYMENTS[d.pagamento]}${d.antes?.cobrado != null ? `. Antes: ${brl(d.antes.cobrado)}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
     if (action === 'servico.alterado') return `${d.depois.name}: ${brl(d.antes.price_cents)} para ${brl(d.depois.price_cents)}, ${d.antes.duration_min} para ${d.depois.duration_min} min`
     if (action === 'servico.incluido') return `${d.depois.name}, ${brl(d.depois.price_cents)}`
-    return [d.nome, d.motivo && `Motivo: ${d.motivo}`].filter(Boolean).join('. ')
+    if (action === 'cliente.dados_corrigidos' && d.campos) return d.campos.join(', ')
+    return [d.nome, d.antes?.cobrado != null && `Antes: ${brl(d.antes.cobrado)}`, d.motivo && `Motivo: ${d.motivo}`].filter(Boolean).join('. ')
   }
 
   return (

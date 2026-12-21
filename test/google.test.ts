@@ -39,7 +39,7 @@ async function withCalendars() {
   s.admin.environment = google
   const hours = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: 600, closes: 1200 }))
   for (const [i, b] of s.barbers.entries())
-    await s.admin.call('PATCH', `/admin/barbers/${b.id}`, { name: ['Ana', 'Beto'][i], active: true, hours, calendar: `agenda${i}@gmail.com` })
+    await s.admin.call('PATCH', `/staff/barbers/${b.id}`, { name: ['Ana', 'Beto'][i], active: true, hours, calendar: `agenda${i}@gmail.com` })
   const client = await newClient()
   client.environment = google
   return { ...s, client }
@@ -68,9 +68,9 @@ it('Google fora do ar não impede o agendamento, e o envio é refeito', async ()
   down = true
   const res = await client.post('/appointments', { services: ['corte'], barberId: barbers[0].id, startsAt: at(workday(), '11:00') })
   expect(res.status).toBe(201)
-  expect((await admin.get('/admin/barbers')).body.barbers[0].pending).toMatchObject({ n: 1, error: expect.stringContaining('503') })
+  expect((await admin.get('/staff/barbers')).body.barbers[0].pending).toMatchObject({ n: 1, error: expect.stringContaining('503') })
   down = false
-  expect((await admin.post(`/admin/barbers/${barbers[0].id}/calendar-test`)).status).toBe(200)
+  expect((await admin.post(`/staff/barbers/${barbers[0].id}/calendar-test`)).status).toBe(200)
   expect(calls.some((c) => c.body?.summary?.startsWith('Corte'))).toBe(true)
 })
 

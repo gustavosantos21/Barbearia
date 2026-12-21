@@ -88,11 +88,26 @@ account.post('/password-link', async (c) => {
   return c.json({ ok: true })
 })
 
-/** Primeiro acesso do dono. Deixa de funcionar assim que existir um administrador. */
+/**
+ * Primeiro acesso do dono. Depois disso, o mesmo código serve para o dono recuperar a própria
+ * conta, já que ninguém acima dele pode mandar um link de senha.
+ */
 account.post('/setup', async (c) => {
   await rateLimit(c, 'setup', clientIp(c), 10, 60 * MIN)
   const b = await body(c)
   if (!c.env.SETUP_TOKEN || !sameText(String(b.token ?? ''), c.env.SETUP_TOKEN)) v.fail(403, 'Código de primeiro acesso inválido.')
+  if (b.recover) {
+    const owner = await c.env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND email_idx = ?")
+      .bind(await blindIndex(c.env, 'email', v.email(b.email))).first<{ id: string }>()
+    if (!owner) return v.fail(404, 'Este e-mail não é o da conta do dono.')
+    const { password_salt, password_hash } = await passwordCols(c.env, v.derivedPassword(b.password))
+    await mutate(c.env, [
+      c.env.DB.prepare('UPDATE users SET password_salt = ?, password_hash = ? WHERE id = ?').bind(password_salt, password_hash, owner.id),
+      c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(owner.id),
+    ], { actorId: owner.id, actorRole: 'admin', action: 'conta.acesso_recuperado', entity: 'user', entityId: owner.id })
+    await startSession(c, owner.id)
+    return c.json({ ok: true })
+  }
   const id = crypto.randomUUID()
   const cols = {
     ...(await sealUser(c.env, id, { name: v.str(b.name, 'seu nome', 120, 3), email: v.email(b.email), phone: v.phone(b.phone) })),

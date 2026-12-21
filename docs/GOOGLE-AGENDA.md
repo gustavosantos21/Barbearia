@@ -19,9 +19,9 @@ A barbearia usa uma "conta de serviço": um e-mail de robô que recebe permissã
 ## 2. Liberar a agenda de cada barbeiro
 
 1. No computador, o barbeiro abre o Google Agenda e as configurações da agenda dele.
-2. Em **Compartilhar com pessoas específicas**, inclui o e-mail do robô. O painel mostra esse e-mail em **Equipe > Editar**.
+2. Em **Compartilhar com pessoas específicas**, inclui o e-mail do robô. O painel mostra esse e-mail na mesma tela de edição.
 3. Escolhe a permissão **Fazer alterações nos eventos**.
-4. No painel, em **Equipe > Editar**, o dono preenche o e-mail do barbeiro e toca em **Salvar e testar o Google**.
+4. No painel, o barbeiro em **Meus horários > Editar**, ou o dono em **Equipe > Editar**, preenche o e-mail da agenda e toca em **Salvar e testar o Google**.
 
 ## O que acontece depois
 
