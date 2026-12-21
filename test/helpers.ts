@@ -46,6 +46,7 @@ export async function newClient(n = 0) {
 export async function shop(...names: string[]) {
   const admin = new Browser()
   await admin.post('/setup', { token: 'codigo-de-teste', name: 'Dono Santos', email: 'dono@exemplo.com', phone: '41999990099', password: PASSWORD })
+  await env.DB.prepare('UPDATE services SET provisional = 0').run() // o dono já confirmou os preços
   const barbers: { id: string; link: string }[] = []
   for (const [i, name] of names.entries())
     barbers.push((await admin.post('/admin/barbers', { name, email: `barbeiro${i}@exemplo.com` })).body)

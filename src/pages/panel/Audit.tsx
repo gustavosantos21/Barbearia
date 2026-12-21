@@ -19,6 +19,7 @@ const ACTIONS: Record<string, string> = {
   'equipe.folga_incluida': 'Incluiu folga', 'equipe.folga_removida': 'Removeu folga',
   'assinatura.paga': 'Recebeu assinatura', 'assinatura.estornada': 'Estornou assinatura', 'plano.alterado': 'Alterou plano',
   'conta.lembrete_ligado': 'Autorizou lembrete no WhatsApp', 'conta.lembrete_desligado': 'Desligou o lembrete no WhatsApp',
+  'copia.baixada': 'Baixou cópia de segurança',
   'conta.google_ligado': 'Ligou a conta ao Google',
   'servico.incluido': 'Incluiu serviço', 'servico.alterado': 'Alterou serviço',
 }
@@ -62,6 +63,7 @@ export function Audit() {
     if (d.de?.barbeiro && d.para) return `De ${place(d.de)} para ${place(d.para)}`
     if (d.cobrado !== undefined && d.servicos) return `${d.servicos.join(' + ')}, ${d.pagamento === 'plano' ? 'pelo plano' : `${brl(d.cobrado)} no ${PAYMENTS[d.pagamento]}`}${d.antes?.cobrado != null ? `. Antes: ${brl(d.antes.cobrado)}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
     if (action.startsWith('assinatura.')) return `${d.plano}, ${brl(d.valor)}${d.pagamento ? ` no ${PAYMENTS[d.pagamento]}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
+    if (action === 'copia.baixada') return `${d.registros} registros`
     if (action === 'plano.alterado') return `${d.depois.name}: ${brl(d.antes.price_cents)} para ${brl(d.depois.price_cents)}`
     if (action === 'servico.alterado') return `${d.depois.name}: ${brl(d.antes.price_cents)} para ${brl(d.depois.price_cents)}, ${d.antes.duration_min} para ${d.depois.duration_min} min`
     if (action === 'servico.incluido') return `${d.depois.name}, ${brl(d.depois.price_cents)}`

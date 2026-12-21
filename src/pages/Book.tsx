@@ -5,7 +5,7 @@ import { TimePicker } from '../components/TimePicker'
 import { Alert, Loading } from '../components/ui'
 import { api } from '../lib/api'
 import { clearDraft, readDraft, saveDraft, type Draft } from '../lib/draft'
-import { brl, coveredAt, due, hour, longDay, minutes } from '../lib/format'
+import { brl, coveredAt, due, hour, longDay, minutes, whatsapp } from '../lib/format'
 import { useAction, useShop, useUser } from '../lib/state'
 import { useTone, wipe, type Tone } from '../lib/wipe'
 
@@ -35,6 +35,13 @@ export function Book() {
 
   if (error) return <section className="page narrow"><Alert>{error}</Alert></section>
   if (!shop) return <Loading />
+  if (!shop.open) return (
+    <section className="page narrow">
+      <Title lines={['Abre', 'em breve.']} />
+      <p>O agendamento pelo site ainda não começou. Por enquanto, marque seu horário pelo WhatsApp.</p>
+      <p className="row"><a className="btn" href={whatsapp(shop.shop.phone, 'Oi! Quero marcar um horário.')} target="_blank" rel="noreferrer">Marcar pelo WhatsApp</a></p>
+    </section>
+  )
 
   const picked = shop.services.filter((s) => draft.services.includes(s.id))
   const length = picked.reduce((t, s) => t + s.duration_min, 0)

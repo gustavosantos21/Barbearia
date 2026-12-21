@@ -27,6 +27,7 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 | Cadastro de clientes, CPF e links de senha | Não. Vê nome e celular na agenda | Sim |
 | Incluir ou desativar barbeiro, trocar o acesso dele | Não | Sim |
 | Ver a auditoria | Não | Sim |
+| Baixar a cópia de segurança | Não | Sim |
 | Alterar a auditoria | Não | Não |
 
 Se o dono perder a senha, ele entra em `/primeiro-acesso`, escolhe **Já tenho conta e perdi a senha** e usa o `SETUP_TOKEN`. Por isso o código precisa ficar guardado, e só com ele.

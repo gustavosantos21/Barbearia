@@ -17,12 +17,7 @@ GOOGLE_CLIENT_ID="cole aqui"
 GOOGLE_CLIENT_SECRET="cole aqui"
 ```
 
-**No site publicado:**
-
-```sh
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
-```
+**No site publicado:** na Cloudflare, em **Workers & Pages > barbearia-santos > Settings > Variables and Secrets**, incluir dois **Secrets**, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, e tocar em **Deploy**.
 
 Enquanto o app estiver "Em teste" no Google, só entram os e-mails incluídos em **Usuários de teste**. Antes de divulgar o site, é preciso publicar o app nessa mesma tela.
 
