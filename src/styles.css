@@ -55,7 +55,7 @@ button { cursor: pointer; }
 
 .top { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: max(1rem, env(safe-area-inset-top)) var(--pad) 1rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; font-weight: 640; letter-spacing: -.03em; font-size: 1.12rem; text-decoration: none; white-space: nowrap; }
-.brand .mark { font-size: 2.1rem; }
+.brand .mark { font-size: 2.75rem; }
 .menu-button { display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 1.15rem; border: 1.5px solid currentColor; border-radius: 99px; background: var(--bg); font-weight: 550; font-size: .98rem; }
 .menu-button i { width: 18px; height: 7px; border: solid currentColor; border-width: 1.5px 0; transition: height .3s var(--out); }
 .menu-button:hover i { height: 11px; }
@@ -94,7 +94,7 @@ button { cursor: pointer; }
 .band { overflow: hidden; border-block: 1px solid var(--line); padding: 1rem 0 1.4rem; }
 .band div { display: flex; width: max-content; }
 .band span { display: inline-flex; align-items: center; font-size: clamp(4rem, 9.5vw, 8.5rem); font-weight: 640; letter-spacing: -.038em; line-height: 1.1; }
-.band .mark { font-size: .42em; margin: .15em .55em 0; color: var(--accent); }
+.band .mark { font-size: .56em; margin: .15em .55em 0; color: var(--accent); }
 .hollow { -webkit-text-stroke: 1.5px var(--fg); color: transparent; }
 .hollow .mark { -webkit-text-stroke: 0; }
 
@@ -336,7 +336,7 @@ dialog::backdrop { background: #12110f99; }
 .ask-install { position: absolute; inset: 1.6rem 1rem auto; border-radius: 22px; background: #f4f3ef; padding: .8rem; box-shadow: 0 8px 30px #12110f40; }
 .ask-install .confirm { justify-content: flex-end; gap: 1.6rem; margin: .8rem .6rem .2rem; }
 .sheet .phone { margin-top: .8rem; }
-.app { display: grid; place-items: center; width: 2.7rem; aspect-ratio: 1; border-radius: 12px; background: var(--black); color: var(--accent-gold); } .app .mark { font-size: 2rem; }
+.app { width: 2.7rem; aspect-ratio: 1; border-radius: 12px; background: var(--black); }
 .app.off { background: #12110f1a; }
 .desk { position: absolute; inset: 1.6rem 0 0; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; justify-items: center; gap: 1rem 0; background: #dcdad3; text-align: center; }
 .tap { position: absolute; inset: 50% auto auto 50%; width: 2.6rem; height: 2.6rem; margin: -1.3rem; border-radius: 50%; background: #f0aa1c80; border: 2px solid var(--accent-gold); }
