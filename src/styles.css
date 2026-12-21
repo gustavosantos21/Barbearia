@@ -277,6 +277,32 @@ dialog::backdrop { background: #12110f99; }
 .sheet .btn:not(.small) { width: 100%; }
 .close { flex: none; width: 46px; height: 46px; border: 1.5px solid var(--fg); border-radius: 50%; background: none; font-size: 1.5rem; line-height: 1; }
 
+/* Semana da agenda */
+.week { overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: thin; }
+.week-grid { display: grid; min-width: max-content; align-items: end; }
+.week-hours { position: sticky; left: calc(-1 * var(--pad)); z-index: 3; background: var(--bg); margin-left: calc(-1 * var(--pad)); padding-left: var(--pad); box-sizing: content-box; }
+.week-hours span { position: absolute; right: .45rem; transform: translateY(-50%); font-size: .8rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.week-hours span:first-child { transform: none; }
+.week-day > button { display: grid; justify-items: center; gap: .1rem; width: 100%; padding: .3rem 0 .5rem; border: 0; background: none; }
+.week-day > button span { font-size: .86rem; color: var(--dim); }
+.week-day > button b { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font-size: 1.25rem; font-weight: 640; letter-spacing: -.04em; }
+.week-day > button[aria-current] b { background: var(--strong); color: var(--on); }
+.week-day > div { position: relative; border-left: 1px solid var(--line); background: linear-gradient(var(--line) 1px, transparent 1px); }
+.week-day:last-child > div { border-right: 1px solid var(--line); }
+.week-day i { position: absolute; inset-inline: 0; background: #12110f0d; }
+.week-day.off > div { background: repeating-linear-gradient(-45deg, #12110f12 0 6px, transparent 6px 12px); }
+.week-day.off p { display: grid; justify-items: center; margin: 0; padding: 1.4rem .2rem 0; font-weight: 600; text-align: center; }
+.week-day.off small { font-weight: 400; }
+.week-day hr { position: absolute; inset-inline: 0; z-index: 2; margin: 0; border: 0; height: 2px; background: #b3261e; }
+.event { position: absolute; z-index: 1; margin: 1px; padding: .1rem .4rem; border: 0; border-radius: 9px; background: var(--accent-gold); color: var(--black); text-align: left; font-size: .8rem; line-height: 1.25; overflow: hidden; display: flex; flex-direction: column; }
+.event b, .event span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 100%; }
+.event.done { background: var(--black); color: #fff; } .event.no_show { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--line); text-decoration: line-through; }
+.slot em { font-style: normal; font-size: .88rem; font-weight: 600; background: var(--accent-gold); color: var(--black); border-radius: 99px; padding: .1rem .6rem; }
+.sheet .slot { grid-template-columns: 4.2rem 1fr; } .sheet .slot .end { grid-column: 1 / -1; justify-content: flex-start; }
+.find { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; }
+.google { width: 100%; margin-top: 1.4rem; gap: .7rem; background: #fff; border-color: #747775; color: #1f1f1f; } .google svg { width: 1.25rem; height: 1.25rem; }
+.or { display: flex; align-items: center; gap: 1rem; margin: 1.2rem 0 0; color: var(--dim); } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
 /* Tutorial do atalho no celular. O celular é cortado do lado que não importa. */
 .sheet .lead { margin: -.4rem 0 .9rem; }
 .phone { --cut: linear-gradient(transparent, #000 22%); width: min(100%, 17rem); height: 10.8rem; margin: 0 auto .7rem; border: 7px solid var(--black); border-top: 0; border-radius: 0 0 38px 38px; background: var(--black); mask-image: var(--cut); font-size: .8rem; line-height: 1.3; user-select: none; }

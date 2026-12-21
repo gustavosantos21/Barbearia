@@ -81,7 +81,7 @@ export async function mac(env: Env, purpose: 'index' | 'password' | 'audit' | 'r
 }
 
 /** Índice para achar CPF, e-mail e telefone sem decifrar a tabela. */
-export const blindIndex = (env: Env, field: 'email' | 'phone' | 'cpf', value: string) =>
+export const blindIndex = (env: Env, field: 'email' | 'phone' | 'cpf' | 'google', value: string) =>
   mac(env, 'index', `${field}:${value}`)
 
 export const sha256 = async (value: string) =>

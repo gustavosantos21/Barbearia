@@ -3,6 +3,7 @@ import type { Viewer } from './auth.ts'
 import { busyTimes, enqueue, type Busy } from './calendar.ts'
 import { DAY, MIN, RULES, type Env } from './config.ts'
 import { encrypt } from './crypto.ts'
+import { coveredServices } from './plans.ts'
 import { localDate, nextDate, startOfDay, weekday } from './time.ts'
 import { fail } from './validate.ts'
 
@@ -83,11 +84,11 @@ const takeSlots = (env: Env, id: string, barberId: string, from: number, to: num
   env.DB.prepare('INSERT INTO slots (barber_id, slot_at, appointment_id) SELECT ?1, value, ?2 FROM json_each(?3)')
     .bind(barberId, id, JSON.stringify(blocks(from, to)))
 
-const addItems = (env: Env, id: string, revision: number, phase: 'booked' | 'performed', services: Service[]) =>
+const addItems = (env: Env, id: string, revision: number, phase: 'booked' | 'performed', services: Service[], covered: string[] = []) =>
   services.map((s) => env.DB.prepare(
-    `INSERT INTO appointment_items (appointment_id, revision, phase, service_id, service_name, duration_min, price_cents)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, revision, phase, s.id, s.name, s.duration_min, s.price_cents))
+    `INSERT INTO appointment_items (appointment_id, revision, phase, service_id, service_name, duration_min, price_cents, covered)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, revision, phase, s.id, s.name, s.duration_min, s.price_cents, covered.includes(s.id) ? 1 : 0))
 
 const taken = () => fail(409, 'Esse horário acabou de ser ocupado. Escolha outro.')
 
@@ -185,15 +186,21 @@ export async function complete(env: Env, viewer: Viewer, a: Appointment, input: 
   const services = input.services.map((s) => ({
     ...s, price_cents: booked.find((b) => b.service_id === s.id)?.price_cents ?? s.price_cents,
   }))
-  const priced = services.every((s) => s.price_cents !== null)
-  const list = priced ? services.reduce((sum, s) => sum + s.price_cents!, 0) : null
+  // A assinatura em dia na data do atendimento cobre os serviços do plano.
+  const plan = await coveredServices(env, a.client_id, a.starts_at)
+  const covered = services.filter((s) => plan.includes(s.id)).map((s) => s.id)
+  const due = services.filter((s) => !covered.includes(s.id))
+  const payment = covered.length && input.totalCents === 0 ? 'plano' : input.payment
+  if (payment !== 'plano' && !PAYMENTS.includes(payment)) fail(400, 'Escolha a forma de pagamento.')
+  const priced = due.every((s) => s.price_cents !== null)
+  const list = priced ? due.reduce((sum, s) => sum + s.price_cents!, 0) : null
   if (list !== null && list !== input.totalCents && !input.note)
     fail(400, 'O valor está diferente da tabela. Escreva o motivo.')
   const action = a.status === 'scheduled' ? 'atendimento.concluido' : 'atendimento.corrigido'
   await change(env, viewer, a, action,
-    { status: 'done', closed_by: viewer.id, closed_at: Date.now(), list_cents: list, total_cents: input.totalCents, payment: input.payment, note: input.note },
-    { servicos: services.map((s) => s.name), tabela: list, cobrado: input.totalCents, pagamento: input.payment, motivo: input.note, antes: a.status === 'scheduled' ? undefined : { situacao: a.status, cobrado: a.total_cents } },
-    addItems(env, a.id, a.revision + 1, 'performed', services))
+    { status: 'done', closed_by: viewer.id, closed_at: Date.now(), list_cents: list, total_cents: input.totalCents, payment, note: input.note },
+    { servicos: services.map((s) => s.name), tabela: list, cobrado: input.totalCents, pagamento: payment, plano: covered.length ? covered : undefined, motivo: input.note, antes: a.status === 'scheduled' ? undefined : { situacao: a.status, cobrado: a.total_cents } },
+    addItems(env, a.id, a.revision + 1, 'performed', services, covered))
 }
 
 export async function noShow(env: Env, viewer: Viewer, a: Appointment, note: string | null) {

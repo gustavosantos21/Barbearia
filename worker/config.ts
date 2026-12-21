@@ -4,6 +4,9 @@ export interface Env {
   HASH_KEY: string
   SETUP_TOKEN: string
   GOOGLE_SERVICE_ACCOUNT?: string
+  /** Entrar com o Google. Sem os dois, o botão não aparece. */
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
 }
 
 export const MIN = 60_000
@@ -30,7 +33,7 @@ export const RULES = {
 }
 
 /** Mude ao alterar o texto de privacidade: fica gravado qual versão a pessoa aceitou. */
-export const CONSENT_VERSION = '2026-12'
+export const CONSENT_VERSION = '2026-12-21'
 
 /** Horário do Instagram: seg. a sex. 10h às 20h, sáb. 9h às 19h. */
 export const DEFAULT_HOURS = [

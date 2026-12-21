@@ -17,6 +17,8 @@ const ACTIONS: Record<string, string> = {
   'equipe.barbeiro_incluido': 'Incluiu barbeiro', 'equipe.barbeiro_alterado': 'Alterou barbeiro',
   'equipe.acesso': 'Gerou acesso de barbeiro', 'conta.acesso_recuperado': 'Recuperou o acesso do dono',
   'equipe.folga_incluida': 'Incluiu folga', 'equipe.folga_removida': 'Removeu folga',
+  'assinatura.paga': 'Recebeu assinatura', 'assinatura.estornada': 'Estornou assinatura', 'plano.alterado': 'Alterou plano',
+  'conta.google_ligado': 'Ligou a conta ao Google',
   'servico.incluido': 'Incluiu serviço', 'servico.alterado': 'Alterou serviço',
 }
 const ROLES: Record<string, string> = { client: 'cliente', barber: 'barbeiro', admin: 'dono' }
@@ -57,7 +59,9 @@ export function Audit() {
     const place = (p: { barbeiro: string; inicio: number }) => `${barber(p.barbeiro)}, ${dateTime(p.inicio)}`
     if (action === 'agendamento.criado') return `${d.servicos.join(' + ')} com ${barber(d.barbeiro)}, ${dateTime(d.inicio)}${d.encaixe ? ' (encaixe)' : ''}`
     if (d.de?.barbeiro && d.para) return `De ${place(d.de)} para ${place(d.para)}`
-    if (d.cobrado !== undefined && d.servicos) return `${d.servicos.join(' + ')}, ${brl(d.cobrado)} no ${PAYMENTS[d.pagamento]}${d.antes?.cobrado != null ? `. Antes: ${brl(d.antes.cobrado)}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
+    if (d.cobrado !== undefined && d.servicos) return `${d.servicos.join(' + ')}, ${d.pagamento === 'plano' ? 'pelo plano' : `${brl(d.cobrado)} no ${PAYMENTS[d.pagamento]}`}${d.antes?.cobrado != null ? `. Antes: ${brl(d.antes.cobrado)}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
+    if (action.startsWith('assinatura.')) return `${d.plano}, ${brl(d.valor)}${d.pagamento ? ` no ${PAYMENTS[d.pagamento]}` : ''}${d.motivo ? `. Motivo: ${d.motivo}` : ''}`
+    if (action === 'plano.alterado') return `${d.depois.name}: ${brl(d.antes.price_cents)} para ${brl(d.depois.price_cents)}`
     if (action === 'servico.alterado') return `${d.depois.name}: ${brl(d.antes.price_cents)} para ${brl(d.depois.price_cents)}, ${d.antes.duration_min} para ${d.depois.duration_min} min`
     if (action === 'servico.incluido') return `${d.depois.name}, ${brl(d.depois.price_cents)}`
     if (action === 'cliente.dados_corrigidos' && d.campos) return d.campos.join(', ')

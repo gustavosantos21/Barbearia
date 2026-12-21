@@ -52,7 +52,7 @@ admin.post('/barbers/:id/access', async (c) => {
   try {
     await mutate(c.env, [
       ...(cols ? [
-        c.env.DB.prepare('UPDATE users SET email_enc = ?, email_idx = ?, password_salt = NULL, password_hash = NULL WHERE id = ?')
+        c.env.DB.prepare('UPDATE users SET email_enc = ?, email_idx = ?, password_salt = NULL, password_hash = NULL, google_idx = NULL WHERE id = ?')
           .bind(cols.email_enc, cols.email_idx, row.id),
         c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.id),
         c.env.DB.prepare('DELETE FROM password_links WHERE user_id = ?').bind(row.id),
@@ -96,7 +96,8 @@ admin.get('/clients', async (c) => {
   const q = (c.req.query('q') ?? '').trim()
   const offset = Math.max(0, Number(c.req.query('offset')) || 0)
   const base = `SELECT u.*, (SELECT count(*) FROM appointments WHERE client_id = u.id AND status = 'done') AS visits,
-    (SELECT max(starts_at) FROM appointments WHERE client_id = u.id AND status = 'done') AS last_visit
+    (SELECT max(starts_at) FROM appointments WHERE client_id = u.id AND status = 'done') AS last_visit,
+    (SELECT json_object('name', plan_name, 'ends_at', ends_at) FROM plan_payments WHERE client_id = u.id AND voided_at IS NULL ORDER BY starts_at DESC LIMIT 1) AS plan
     FROM users u WHERE u.role = 'client' AND u.deleted_at IS NULL`
   let query = c.env.DB.prepare(`${base} ORDER BY u.created_at DESC LIMIT 31 OFFSET ?`).bind(offset)
   if (q) {
@@ -104,12 +105,12 @@ admin.get('/clients', async (c) => {
     query = c.env.DB.prepare(`${base} AND (u.email_idx = ? OR u.cpf_idx = ? OR u.phone_idx = ?) LIMIT 31`).bind(
       await blindIndex(c.env, 'email', q.toLowerCase()), await blindIndex(c.env, 'cpf', d), await blindIndex(c.env, 'phone', d))
   }
-  const { results } = await query.all<UserRow & { visits: number; last_visit: number | null }>()
+  const { results } = await query.all<UserRow & { visits: number; last_visit: number | null; plan: string | null }>()
   return c.json({
     more: results.length > 30,
     clients: await Promise.all(results.slice(0, 30).map(async (r) => {
       const { cpf, birth: _birth, ...u } = await openUser(c.env, r)
-      return { ...u, cpf: maskCpf(cpf), visits: r.visits, lastVisit: r.last_visit, since: r.created_at }
+      return { ...u, cpf: maskCpf(cpf), visits: r.visits, lastVisit: r.last_visit, since: r.created_at, plan: r.plan ? JSON.parse(r.plan) : null }
     })),
   })
 })
@@ -137,7 +138,7 @@ admin.patch('/clients/:id', async (c) => {
   const birth = b.birth ? v.birth(b.birth) : old.birth!
   const newEmail = email !== old.email
   const cols: Record<string, string | null> = await sealUser(c.env, id, { name, phone, birth, email, cpf })
-  if (newEmail) Object.assign(cols, { password_salt: null, password_hash: null })
+  if (newEmail) Object.assign(cols, { password_salt: null, password_hash: null, google_idx: null })
   const access = newEmail ? await passwordLink(c.env, id) : null
   try {
     await mutate(c.env, [

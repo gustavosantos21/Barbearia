@@ -2,22 +2,25 @@ import { Hono } from 'hono'
 import { requires, type App } from '../auth.ts'
 import { availability, book, cancel, getAppointment, lengthOf, move, pickServices } from '../booking.ts'
 import { DAY, MIN, RULES, SHOP } from '../config.ts'
+import { googleOn } from '../google.ts'
 import { isDate, localDate, nextDate, startOfDay } from '../time.ts'
 import { body, fail } from '../validate.ts'
 
 export const client = new Hono<App>()
 
 client.get('/public', async (c) => {
-  const [services, barbers, hours] = await c.env.DB.batch([
+  const [services, barbers, hours, plans] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT id, name, kind, duration_min, price_cents FROM services WHERE active = 1 ORDER BY sort, name'),
     c.env.DB.prepare('SELECT id, display_name AS name FROM barbers WHERE active = 1 ORDER BY display_name'),
     c.env.DB.prepare(`SELECT weekday, min(opens) AS opens, max(closes) AS closes
       FROM barber_hours h JOIN barbers b ON b.id = h.barber_id AND b.active = 1 GROUP BY weekday ORDER BY weekday`),
+    c.env.DB.prepare('SELECT id, name, price_cents, services FROM plans WHERE active = 1 ORDER BY sort, name'),
   ])
   const today = localDate(Date.now())
   return c.json({
     shop: SHOP, services: services.results, barbers: barbers.results,
-    hours: hours.results,
+    hours: hours.results, google: googleOn(c.env),
+    plans: (plans.results as { services: string }[]).map((p) => ({ ...p, services: JSON.parse(p.services) })),
     today, lastDay: localDate(Date.now() + RULES.horizonDays * DAY), changeMin: RULES.changeMin,
   })
 })
@@ -31,7 +34,7 @@ client.get('/availability', async (c) => {
 
 client.get('/appointments', requires(), async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.starts_at, a.ends_at, a.status, a.total_cents, a.barber_id, b.display_name AS barber,
+    `SELECT a.id, a.starts_at, a.ends_at, a.status, a.total_cents, a.payment, a.barber_id, b.display_name AS barber,
        (SELECT json_group_array(json_object('id', service_id, 'name', service_name, 'price_cents', price_cents) ORDER BY rowid)
         FROM appointment_items WHERE appointment_id = a.id
         AND revision = CASE a.status WHEN 'done' THEN a.revision ELSE 1 END) AS services
