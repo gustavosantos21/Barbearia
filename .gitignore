@@ -6,3 +6,4 @@ dist/
 /chaves*.txt
 /service-account*.json
 /.local/
+/wrangler.producao.jsonc

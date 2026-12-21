@@ -393,3 +393,10 @@ dialog::backdrop { background: #12110f99; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; animation-duration: 1.6s !important; }
 }
+
+/* Cadastro das chaves, logo depois de publicar */
+.setup { list-style: none; counter-reset: passo; padding: 0; margin: 2rem 0; display: grid; gap: 2rem; }
+.setup > li { counter-increment: passo; position: relative; padding-left: 3rem; }
+.setup > li::before { content: counter(passo); position: absolute; left: 0; top: -.35rem; font: italic 440 2.4rem/1 var(--serif); color: var(--accent); }
+.setup b { font-weight: 640; font-size: 1.15rem; }
+.setup .pair { margin: .5rem 0; }

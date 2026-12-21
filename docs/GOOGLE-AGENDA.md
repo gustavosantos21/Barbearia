@@ -8,12 +8,7 @@ A barbearia usa uma "conta de serviço": um e-mail de robô que recebe permissã
 2. Em **APIs e serviços > Biblioteca**, ativar **Google Calendar API**.
 3. Em **IAM e administrador > Contas de serviço**, criar uma conta. Não precisa de nenhum papel.
 4. Abrir a conta criada, ir em **Chaves > Adicionar chave > Criar nova chave > JSON**. Um arquivo é baixado.
-5. Cadastrar o conteúdo do arquivo na hospedagem:
-
-   ```sh
-   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT < arquivo.json
-   ```
-
+5. Na Cloudflare, em **Workers & Pages > barbearia-santos > Settings > Variables and Secrets**, incluir um **Secret** com o nome `GOOGLE_SERVICE_ACCOUNT` e colar o conteúdo inteiro do arquivo. Tocar em **Deploy**.
 6. Guardar o arquivo no gerenciador de senhas e apagar do computador. Ele nunca vai para o GitHub.
 
 ## 2. Liberar a agenda de cada barbeiro
