@@ -5,3 +5,4 @@ dist/
 *.log
 /chaves*.txt
 /service-account*.json
+/.local/

@@ -277,7 +277,7 @@ dialog::backdrop { background: #12110f99; }
 .sheet .btn:not(.small) { width: 100%; }
 .close { flex: none; width: 46px; height: 46px; border: 1.5px solid var(--fg); border-radius: 50%; background: none; font-size: 1.5rem; line-height: 1; }
 
-/* Tutorial do atalho no iPhone. O celular é cortado do lado que não importa. */
+/* Tutorial do atalho no celular. O celular é cortado do lado que não importa. */
 .sheet .lead { margin: -.4rem 0 .9rem; }
 .phone { --cut: linear-gradient(transparent, #000 22%); width: min(100%, 17rem); height: 10.8rem; margin: 0 auto .7rem; border: 7px solid var(--black); border-top: 0; border-radius: 0 0 38px 38px; background: var(--black); mask-image: var(--cut); font-size: .8rem; line-height: 1.3; user-select: none; }
 .phone.from-top { --cut: linear-gradient(#000 78%, transparent); border: 7px solid var(--black); border-bottom: 0; border-radius: 38px 38px 0 0; }
@@ -295,7 +295,8 @@ dialog::backdrop { background: #12110f99; }
 .bar.tall { inset: auto 0 0; display: grid; padding: .5rem .8rem .7rem; background: #f4f3ef; } .bar.tall > div { display: flex; justify-content: space-between; } .bar.tall .key { background: none; }
 .pop { position: absolute; bottom: 3.3rem; left: 3rem; width: 11rem; border-radius: 18px; background: #fff; box-shadow: 0 8px 30px #12110f40; transform-origin: 10% 100%; padding: .3rem .9rem; }
 .pop.safari26 { left: auto; right: .6rem; transform-origin: 90% 100%; }
-.pop.inapp { inset: 3.5rem .6rem auto auto; transform-origin: 90% 0; }
+.pop.samsung { left: auto; right: .6rem; transform-origin: 90% 100%; }
+.pop.inapp, .pop.android, .pop.inapp-android { inset: 3.5rem .6rem auto auto; transform-origin: 90% 0; }
 .pop li, .over li { position: relative; display: flex; align-items: center; gap: .5rem; min-height: 2.3rem; }
 .pop s, .over s { width: 62%; height: .5rem; border-radius: 9px; background: #12110f1f; }
 .over { position: absolute; inset: 2.4rem 0 0; border-radius: 20px 20px 0 0; background: #f4f3ef; padding: .8rem; }
@@ -305,6 +306,10 @@ dialog::backdrop { background: #12110f99; }
 .named { display: flex; align-items: center; gap: .8rem; background: #fff; border-radius: 14px; padding: .7rem; font-size: 1rem; }
 .pop .tap, .over li .tap { left: auto; right: .55rem; }
 .over li .tap { right: .7rem; }
+.pop.android { width: 13.5rem; }
+.ask-install { position: absolute; inset: 1.6rem 1rem auto; border-radius: 22px; background: #f4f3ef; padding: .8rem; box-shadow: 0 8px 30px #12110f40; }
+.ask-install .confirm { justify-content: flex-end; gap: 1.6rem; margin: .8rem .6rem .2rem; }
+.sheet .phone { margin-top: .8rem; }
 .app { display: grid; place-items: center; width: 2.7rem; aspect-ratio: 1; border-radius: 12px; background: var(--black); color: var(--accent-gold); } .app .mark { font-size: 2rem; }
 .app.off { background: #12110f1a; }
 .desk { position: absolute; inset: 1.6rem 0 0; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; justify-items: center; gap: 1rem 0; background: #dcdad3; text-align: center; }

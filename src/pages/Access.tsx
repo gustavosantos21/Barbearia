@@ -154,7 +154,7 @@ export function Setup() {
       <h1>{recover ? 'Recuperar acesso do dono' : 'Primeiro acesso do dono'}</h1>
       <p>{recover ? 'Use o código guardado quando o site foi publicado e o e-mail da conta do dono.' : 'Esta conta altera tudo na barbearia. Só pode ser criada uma vez.'}</p>
       <form onSubmit={submit}>
-        <Field label="Código do dono" name="token" autoComplete="off" required />
+        <Field label="Código do dono" name="token" autoComplete="off" defaultValue={location.hash.slice(1)} required />
         {!recover && <Field label="Nome completo" name="name" autoComplete="name" required />}
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />
         {!recover && <Field label="Celular" name="phone" type="tel" onInput={mask(maskPhone)} required />}
