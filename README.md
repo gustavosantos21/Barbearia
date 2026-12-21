@@ -26,6 +26,10 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 
 Se o dono perder a senha, ele entra em `/primeiro-acesso`, escolhe **Já tenho conta e perdi a senha** e usa o `SETUP_TOKEN`. Por isso o código precisa ficar guardado, e só com ele.
 
+## Atalho no iPhone
+
+Na primeira visita pelo iPhone, o site mostra um passo a passo animado para pôr o atalho na Tela de Início. O caminho muda conforme o Safari (até o 18, 26, 27 em diante), o Chrome e o navegador de dentro do Instagram, em `src/components/Shortcut.tsx`. Para rever ou mandar para um cliente, use o endereço do site com `/?atalho` no fim.
+
 ## Rodar no computador
 
 Precisa do Node 22 ou mais novo.

@@ -5,6 +5,7 @@ import { Mark } from '../components/Mark'
 import { Statement, Title } from '../components/Stage'
 import { Alert } from '../components/ui'
 import type { Service } from '../lib/api'
+import { fromIcon } from '../lib/iphone'
 import { readDraft, saveDraft } from '../lib/draft'
 import { brl, minutes, openingHours, whatsapp } from '../lib/format'
 import { useShop } from '../lib/state'
@@ -89,6 +90,7 @@ export function Home() {
         <Link className="btn big" to="/agendar">Agendar horário</Link>
         <nav>
           <a href="https://www.instagram.com/barbeariasantosoficial_/" target="_blank" rel="noreferrer">Instagram</a>
+          {!fromIcon() && <Link to="/?atalho">Atalho no iPhone</Link>}
           <Link to="/privacidade">Privacidade</Link>
           <Link to="/entrar">Área da equipe</Link>
         </nav>
