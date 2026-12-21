@@ -26,13 +26,21 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 
 Se o dono perder a senha, ele entra em `/primeiro-acesso`, escolhe **Já tenho conta e perdi a senha** e usa o `SETUP_TOKEN`. Por isso o código precisa ficar guardado, e só com ele.
 
-## Atalho no iPhone
+## Atalho no celular
 
-Na primeira visita pelo iPhone, o site mostra um passo a passo animado para pôr o atalho na Tela de Início. O caminho muda conforme o Safari (até o 18, 26, 27 em diante), o Chrome e o navegador de dentro do Instagram, em `src/components/Shortcut.tsx`. Para rever ou mandar para um cliente, use o endereço do site com `/?atalho` no fim.
+Na primeira visita pelo celular, o site mostra um passo a passo animado para pôr o atalho na Tela de Início. O caminho muda conforme o navegador: Safari (até o 18, 26, 27 em diante), Chrome, Samsung Internet e o de dentro do Instagram, em `src/components/Shortcut.tsx`. Quando o Android oferece a instalação, um botão resolve sem passo a passo. Para rever ou mandar para um cliente, use o endereço do site com `/?atalho` no fim.
 
-## Rodar no computador
+## Testar no computador, sem terminal
 
-Precisa do Node 22 ou mais novo.
+1. [Baixe o projeto](https://github.com/gustavosantos21/Barbearia/archive/refs/heads/claude/project-thread-okrpd0.zip) e extraia o arquivo (botão direito, **Extrair tudo**).
+2. Abra a pasta extraída e dê dois cliques em `Abrir no Windows.cmd`. Na primeira vez ele baixa o que precisa, sem instalar nada no Windows.
+3. O navegador abre em `http://localhost:8787`. Feche a janela preta para parar.
+
+O banco e as chaves de teste ficam na pasta `.barbearia-santos` do seu usuário, então continuam lá quando você baixa uma versão nova. Apague essa pasta para começar do zero. Use só dados inventados: esta cópia é para teste.
+
+## Rodar no computador para programar
+
+Precisa do Node 22.19 ou mais novo.
 
 ```sh
 npm install
