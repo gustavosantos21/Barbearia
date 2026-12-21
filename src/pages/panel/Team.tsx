@@ -55,11 +55,30 @@ export function Team() {
         ))}
       </ul>
 
+      {admin && <Reminders />}
+
       {open?.kind === 'new' && <New isBarber={!!user!.barberId} onClose={() => setOpen(null)} onDone={async (path, name) => { reload(); await refresh(); setOpen(path ? { kind: 'link', path, name } : null) }} />}
       {open?.kind === 'link' && <Dialog title="Link de senha" onClose={() => setOpen(null)}><Share path={open.path} name={open.name} /></Dialog>}
       {open?.kind === 'edit' && <Edit b={open.b} admin={admin} serviceEmail={data.serviceEmail} onClose={() => setOpen(null)} onDone={reload} />}
       {open?.kind === 'access' && <Access b={open.b} onClose={() => setOpen(null)} onDone={(path) => { reload(); setOpen({ kind: 'link', path, name: open.b.display_name }) }} />}
       {open?.kind === 'off' && <Off barbers={admin ? data.barbers : null} onClose={() => setOpen(null)} onDone={reload} />}
+    </>
+  )
+}
+
+function Reminders() {
+  const { data, error, reload } = useLoad<{ on: boolean; error: string | null }>('/admin/reminders')
+  const [message, setMessage] = useState('')
+  const test = useAction()
+  return (
+    <>
+      <div className="head"><h2>Lembrete no WhatsApp</h2>{data?.on && <button type="button" className="btn small ghost" disabled={test.busy} onClick={() => {
+        setMessage('')
+        void test.run(async () => { await api('/admin/reminders/test', { body: {} }); setMessage('O WhatsApp aceitou o envio. Confira se chegou no seu celular.'); reload() })
+      }}>Enviar teste para mim</button>}</div>
+      <Alert>{error || test.error || data?.error}</Alert>
+      {message && <p className="verdict" role="status">{message}</p>}
+      {data && <p className="quiet">{data.on ? 'Ligado. Sai um dia antes, só para quem autorizou.' : 'Desligado. O passo a passo está em docs/LEMBRETES.md.'}</p>}
     </>
   )
 }

@@ -43,23 +43,27 @@ export const requires = (...roles: Role[]): MiddlewareHandler<App> => async (c, 
   await next()
 }
 
-export async function rateLimit(c: Context<App>, scope: string, subject: string, max: number, windowMs: number) {
+/** Conta mais uma vez e devolve o total dentro da janela. */
+export async function hit(env: Env, scope: string, subject: string, windowMs: number) {
   const now = Date.now()
-  const key = await mac(c.env, 'rate', `${scope}:${subject}`)
-  const row = await c.env.DB.prepare(
+  const key = await mac(env, 'rate', `${scope}:${subject}`)
+  const row = await env.DB.prepare(
     `INSERT INTO rate_limits (key, resets_at, hits) VALUES (?1, ?2, 1)
      ON CONFLICT (key) DO UPDATE SET
        hits = CASE WHEN resets_at <= ?3 THEN 1 ELSE hits + 1 END,
        resets_at = CASE WHEN resets_at <= ?3 THEN ?2 ELSE resets_at END
      RETURNING hits`,
   ).bind(key, now + windowMs, now).first<{ hits: number }>()
-  if (row!.hits > max) fail(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.')
+  return row!.hits
+}
+export async function rateLimit(c: Context<App>, scope: string, subject: string, max: number, windowMs: number) {
+  if ((await hit(c.env, scope, subject, windowMs)) > max) fail(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.')
 }
 export const clientIp = (c: Context<App>) => c.req.header('cf-connecting-ip') ?? 'local'
 
 export interface UserRow {
   id: string; role: Role; name_enc: string | null; email_enc: string | null; phone_enc: string | null
-  cpf_enc: string | null; birth_enc: string | null; created_at: number; deleted_at: number | null
+  cpf_enc: string | null; birth_enc: string | null; created_at: number; deleted_at: number | null; reminders_at: number | null
 }
 
 const field = (id: string, name: string) => `users.${name}:${id}`

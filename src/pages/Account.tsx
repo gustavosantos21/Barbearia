@@ -59,6 +59,18 @@ export function Account() {
         <div className="row"><a className="btn small ghost" target="_blank" rel="noreferrer" href={whatsapp(shop.shop.phone, user.periods[0] ? `Oi! Quero renovar meu plano ${user.periods[0].name}.` : 'Oi! Quero assinar o Club Santos.')}>{user.periods[0] ? 'Renovar pelo WhatsApp' : 'Assinar pelo WhatsApp'}</a></div>
       </>}
 
+      {shop?.reminders && <>
+        <h2>Lembrete no WhatsApp</h2>
+        <label className="check">
+          <input type="checkbox" checked={user.reminders} disabled={action.busy} onChange={(e) => {
+            const on = e.target.checked
+            void action.run(async () => { await api('/me/reminders', { method: 'PUT', body: { on } }); await refresh() })
+          }} />
+          <span>Quero que a {shop.shop.name} me mande lembretes dos meus horários pelo WhatsApp, um dia antes. <Link to="/privacidade" target="_blank">Como usamos seu celular</Link></span>
+        </label>
+        {!open && <Alert>{action.error}</Alert>}
+      </>}
+
       {past.length > 0 && <>
         <h2>Histórico</h2>
         <ul className="menu">

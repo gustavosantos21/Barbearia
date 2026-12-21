@@ -23,11 +23,12 @@ export function calendarLink(title: string, from: number, to: number, address: s
 
 export function Book() {
   const { data: shop, error } = useShop()
-  const { user } = useUser()
+  const { user, refresh } = useUser()
   const go = useNavigate()
   const [draft, setDraft] = useState<Draft>(readDraft)
   const [step, setStep] = useState(() => (draft.at ? 3 : draft.services.length ? 1 : 0))
   const [done, setDone] = useState(false)
+  const [remind, setRemind] = useState(false)
   const action = useAction()
   useEffect(() => { if (!done) saveDraft(draft) }, [draft, done])
   useTone(done ? 'ink' : STEPS[step].tone)
@@ -46,6 +47,8 @@ export function Book() {
     if (!user) return go('/entrar', { state: { back: '/agendar' } })
     void action.run(async () => {
       await api('/appointments', { body: { services: picked.map((s) => s.id), barberId: draft.barber, startsAt: draft.at } })
+      // O horário já está marcado: se só a autorização falhar, ela continua em Minha conta.
+      if (remind) await api('/me/reminders', { method: 'PUT', body: { on: true } }).then(refresh, () => {})
       wipe(() => { setDone(true); scrollTo(0, 0) }); clearDraft()
     })
   }
@@ -102,6 +105,12 @@ export function Book() {
               <div><dt>Valor</dt><dd>{due(picked, covered)}</dd></div>
               <div><dt>Onde</dt><dd>{shop.shop.address}</dd></div>
             </dl>
+          )}
+          {step === 3 && shop.reminders && user && !user.reminders && (
+            <label className="check">
+              <input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
+              <span>Quero que a {shop.shop.name} me mande lembretes dos meus horários pelo WhatsApp, um dia antes. <Link to="/privacidade" target="_blank">Como usamos seu celular</Link></span>
+            </label>
           )}
         <Alert>{action.error}</Alert>
       </div>

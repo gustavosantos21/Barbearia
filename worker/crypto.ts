@@ -80,8 +80,8 @@ export async function mac(env: Env, purpose: 'index' | 'password' | 'audit' | 'r
   return toB64Url(await crypto.subtle.sign('HMAC', key, utf8.encode(value)))
 }
 
-/** Índice para achar CPF, e-mail e telefone sem decifrar a tabela. */
-export const blindIndex = (env: Env, field: 'email' | 'phone' | 'cpf' | 'google', value: string) =>
+/** Índice para achar CPF, e-mail, telefone e afins sem decifrar a tabela. */
+export const blindIndex = (env: Env, field: 'email' | 'phone' | 'cpf' | 'google' | 'whatsapp', value: string) =>
   mac(env, 'index', `${field}:${value}`)
 
 export const sha256 = async (value: string) =>

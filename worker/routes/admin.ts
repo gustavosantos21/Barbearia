@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import { event, mutate, verify, violates, type AuditRow } from '../audit.ts'
-import { insertUser, maskCpf, openName, openUser, passwordLink, requires, sealUser, type App, type UserRow } from '../auth.ts'
-import { DEFAULT_HOURS } from '../config.ts'
+import { insertUser, maskCpf, openName, openUser, passwordLink, rateLimit, requires, sealUser, type App, type UserRow } from '../auth.ts'
+import { DEFAULT_HOURS, MIN } from '../config.ts'
 import { blindIndex } from '../crypto.ts'
+import { remindersOn, sendTest } from '../reminders.ts'
 import { body } from '../validate.ts'
 import * as v from '../validate.ts'
 
@@ -64,6 +65,28 @@ admin.post('/barbers/:id/access', async (c) => {
     throw e
   }
   return c.json({ link: path })
+})
+
+// ---------- Lembretes no WhatsApp ----------
+
+admin.get('/reminders', async (c) => {
+  const row = await c.env.DB.prepare(
+    `SELECT error FROM reminders WHERE status = 'waiting' AND error IS NOT NULL AND starts_at > ? ORDER BY next_at DESC LIMIT 1`,
+  ).bind(Date.now()).first<{ error: string }>()
+  return c.json({ on: remindersOn(c.env), error: row?.error ?? null })
+})
+
+/** Manda um lembrete de exemplo para o celular do próprio dono. */
+admin.post('/reminders/test', async (c) => {
+  const who = c.get('viewer')
+  if (!remindersOn(c.env)) v.fail(400, 'O WhatsApp ainda não foi configurado na hospedagem.')
+  await rateLimit(c, 'reminder-test', who.id, 10, 60 * MIN)
+  const me = await openUser(c.env, (await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(who.id).first<UserRow>())!)
+  if (!me.phone) return v.fail(400, 'Cadastre seu celular em Minha conta.')
+  await sendTest(c.env, me.name, me.phone).catch((e) => v.fail(502, (e as Error).message))
+  // A conta voltou a funcionar: tenta já o que estava esperando.
+  await c.env.DB.prepare("UPDATE reminders SET next_at = ? WHERE status = 'waiting' AND error IS NOT NULL").bind(Date.now()).run()
+  return c.json({ ok: true })
 })
 
 // ---------- Serviços ----------

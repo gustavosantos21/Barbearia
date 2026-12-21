@@ -8,6 +8,10 @@ import { Week } from './Week'
 
 type Open = { kind: 'view' | 'close' | 'move' | 'cancel' | 'reopen'; a: StaffAppointment } | { kind: 'walkin' } | null
 
+const REMINDER: Partial<Record<NonNullable<StaffAppointment['reminder']>, string>> = {
+  sent: 'Lembrete enviado', delivered: 'Lembrete entregue', read: 'Lembrete lido', failed: 'O lembrete não chegou. Mande uma mensagem.',
+}
+
 const SPAN = { month: 'long', day: 'numeric', timeZone: 'UTC' } as const
 /** "21 a 27 de dezembro", ou "28 de dezembro a 3 de janeiro". */
 function weekTitle(from: string) {
@@ -88,6 +92,7 @@ function Visit({ a, admin, onOpen }: { a: StaffAppointment; admin: boolean; onOp
         <p>{names(a.performed.length ? a.performed : a.booked)}{admin && `, com ${a.barber}`}</p>
         {a.phone && <a href={whatsapp(a.phone)} target="_blank" rel="noreferrer">{maskPhone(a.phone)}</a>}
         {a.plan && <p><em>Assinante: {a.plan.name}</em></p>}
+        {a.status === 'scheduled' && a.reminder && REMINDER[a.reminder] && <p className="quiet">{REMINDER[a.reminder]}</p>}
         {a.note && <p className="quiet">Motivo: {a.note}</p>}
       </div>
       <div className="end">
