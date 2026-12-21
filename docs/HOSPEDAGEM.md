@@ -48,7 +48,7 @@ A conta deve ser do dono da barbearia, com verificação em duas etapas ligada: 
    ```
 
 6. Abrir `/primeiro-acesso` no site e criar a conta do dono com o `SETUP_TOKEN`.
-7. Em **Serviços**, preencher os preços. Em **Equipe**, incluir os barbeiros.
+7. **Antes de divulgar o site**, trocar os preços em **Serviços**. Ele vem com valores fictícios (corte R$ 45, barba R$ 35, bigode R$ 15) e durações estimadas. O painel mostra um aviso até cada um ser salvo com o valor real. Em **Equipe**, incluir os barbeiros.
 8. [Ligar o Google Agenda](GOOGLE-AGENDA.md).
 
 Para publicar uma versão nova, basta `npm run publicar`.

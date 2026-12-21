@@ -119,6 +119,15 @@ describe('atendimento', () => {
   })
 })
 
+it('os preços fictícios ficam marcados até o dono salvar o valor real', async () => {
+  const { admin } = await shop()
+  const marks = async () => Object.fromEntries((await admin.get('/admin/services')).body.services.map((s: any) => [s.id, [s.price_cents, s.provisional]]))
+  expect(await marks()).toEqual({ corte: [4500, 1], barba: [3500, 1], bigode: [1500, 1] })
+  await admin.call('PUT', '/admin/services/corte', { name: 'Corte', kind: 'corte', duration_min: 40, price_cents: 5000, active: true, sort: 1 })
+  expect(await marks()).toEqual({ corte: [5000, 0], barba: [3500, 1], bigode: [1500, 1] })
+  expect((await admin.get('/public')).body.services[0]).toMatchObject({ price_cents: 5000, duration_min: 40 })
+})
+
 describe('auditoria', () => {
   it('não pode ser alterada nem apagada pelo banco', async () => {
     await shop('Ana')
