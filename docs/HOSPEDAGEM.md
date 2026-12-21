@@ -18,50 +18,68 @@ Preços conferidos em 21/12/2026.
 
 O plano gratuito também limita cada requisição a 10 ms de processamento. O sistema foi feito para caber nisso, mas a medição de verdade só existe depois de publicado: confira o gráfico **CPU time** no painel da Cloudflare na primeira semana.
 
-## Passo a passo
+## Pôr no ar, sem terminal
 
-A conta deve ser do dono da barbearia, com verificação em duas etapas ligada: quem entra nela consegue ler os dados dos clientes.
+Leva uns 20 minutos. O melhor é fazer junto com o dono, no computador dele: a conta da Cloudflare e as chaves são dele, e o GitHub é de quem cuida do código.
 
-1. Criar uma conta em <https://dash.cloudflare.com/sign-up>.
-2. No computador com o projeto:
+### 1. Conta na Cloudflare (dono)
 
-   ```sh
-   npm install
-   npx wrangler login
-   npx wrangler d1 create barbearia-santos
-   ```
+1. Criar a conta em <https://dash.cloudflare.com/sign-up> com o e-mail do dono e confirmar o e-mail. O plano é o gratuito.
+2. Ligar a verificação em duas etapas, em **My Profile > Authentication**. Quem entra nessa conta consegue ler os dados dos clientes.
 
-3. Copiar o `database_id` mostrado para o `wrangler.jsonc`.
-4. Gerar as chaves e **guardar em um gerenciador de senhas**. Sem `ENCRYPTION_KEYS`, os dados dos clientes não podem mais ser lidos por ninguém. O `SETUP_TOKEN` também serve para o dono recuperar a conta se perder a senha, então só ele deve ter esse código.
+### 2. Permissão para publicar (dono)
 
-   ```sh
-   npm run chaves
-   ```
+1. Abrir [este link](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&accountId=*&zoneId=all&name=barbearia-santos), que já traz as permissões marcadas: **Workers Scripts: Edit**, **D1: Edit** e **Account Settings: Read**.
+2. Tocar em **Continue to summary** e em **Create Token**. Copiar o código, que só aparece uma vez.
 
-5. Publicar e cadastrar cada valor, sem as aspas, quando o comando pedir:
+Se as permissões não vierem marcadas, criar um **Custom token** com essas três.
 
-   ```sh
-   npm run publicar
-   npx wrangler secret put ENCRYPTION_KEYS
-   npx wrangler secret put HASH_KEY
-   npx wrangler secret put SETUP_TOKEN
-   ```
+### 3. Publicar (quem cuida do código)
 
-6. Abrir `/primeiro-acesso` no site e criar a conta do dono com o `SETUP_TOKEN`.
-7. **Antes de divulgar o site**, trocar os preços em **Serviços**. Ele vem com valores fictícios (corte R$ 45, barba R$ 35, bigode R$ 15) e durações estimadas. O painel mostra um aviso até cada um ser salvo com o valor real. Em **Equipe**, incluir os barbeiros.
-8. [Ligar o Google Agenda](GOOGLE-AGENDA.md).
+1. No GitHub, abrir [o cadastro de segredos](https://github.com/gustavosantos21/Barbearia/settings/secrets/actions/new). Nome: `CLOUDFLARE_API_TOKEN`. Valor: o código copiado.
+2. Abrir [Publicar o site](https://github.com/gustavosantos21/Barbearia/actions/workflows/publicar.yml) e tocar em **Run workflow**. Em alguns minutos, o endereço aparece no resumo da execução.
 
-Para publicar uma versão nova, basta `npm run publicar`.
+Isso cria o banco, monta as tabelas e envia o site. Nenhuma conta, preço ou agendamento da cópia de teste vai junto.
 
-## Backup
+### 4. Chaves (dono)
 
-A Cloudflare permite voltar o banco para qualquer minuto dos últimos 7 dias. Para uma cópia fora dela, rode uma vez por semana:
+Abrir o endereço do site. No lugar da página inicial aparece uma tela que cria as três chaves naquele aparelho e mostra onde colar cada uma na Cloudflare.
 
-```sh
-npx wrangler d1 export barbearia-santos --remote --output backup.sql
-```
+**Guardar o arquivo das chaves** no gerenciador de senhas do dono, ou impresso. Sem ele e sem a conta da Cloudflare, os dados dos clientes não podem mais ser lidos por ninguém. Ele também tem o `SETUP_TOKEN`, que recupera a senha do dono.
 
-Os dados pessoais continuam criptografados nesse arquivo. Guarde as chaves em outro lugar.
+### 5. Abrir para os clientes (dono)
+
+1. Em `/primeiro-acesso`, criar a conta do dono com o `SETUP_TOKEN`.
+2. Em **Serviços**, salvar o preço e a duração reais de cada um. Em **Equipe**, incluir os barbeiros.
+
+Até isso estar feito, o site mostra **Abre em breve**, esconde os preços fictícios e não aceita horário de cliente.
+
+Depois: [Google Agenda](GOOGLE-AGENDA.md) e [login com o Google](LOGIN-GOOGLE.md). Os segredos deles entram no mesmo lugar das chaves: na Cloudflare, **Workers & Pages > barbearia-santos > Settings > Variables and Secrets**.
+
+### Publicar uma versão nova
+
+Tocar de novo em **Run workflow**. Os testes rodam antes, e se algo falhar o site que está no ar continua como está.
+
+## Domínio próprio
+
+É opcional e pode ficar para depois. O `.com.br` é registrado no [registro.br](https://registro.br), no CPF ou CNPJ do dono.
+
+1. Na Cloudflare, incluir o domínio no plano gratuito. Ela mostra dois servidores de DNS.
+2. No registro.br, trocar os servidores de DNS do domínio por esses dois.
+3. Quando a Cloudflare avisar que o domínio está ativo, abrir **Workers & Pages > barbearia-santos > Settings > Domains & Routes** e incluir o domínio.
+
+Contas, senhas e agendamentos continuam iguais. Quem criou o atalho com o endereço antigo precisa entrar de novo pelo novo, e o endereço de retorno do login com o Google precisa ser atualizado.
+
+## Cópias de segurança
+
+| Cópia | Onde fica | Serve para |
+| --- | --- | --- |
+| Automática | Na Cloudflare, 7 dias | Desfazer um erro recente |
+| **Painel > Cópia**, um toque por semana | No Google Drive do dono | Perder a conta ou o banco |
+
+O painel avisa o dono quando passa uma semana sem baixar a cópia, e cada download fica na auditoria. Nome, CPF, celular, e-mail e nascimento vão criptografados no arquivo. **A cópia e o arquivo das chaves devem ficar em lugares separados**, e os dois são necessários para recuperar os dados. Nunca coloque nenhum deles neste repositório, que é público.
+
+Para recuperar, quem cuida do código segue as instruções no começo de `scripts/restaurar.mjs`.
 
 ## Trocar a chave de criptografia
 
