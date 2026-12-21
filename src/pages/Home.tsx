@@ -21,22 +21,19 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <Lion className="lion" title="Leão da Barbearia Santos" groom={{ corte: has('corte'), barba: has('barba'), bigode: has('bigode') }} />
+        <Lion
+          className="lion" title="Leão da Barbearia Santos" view={[170, 90, 700, 860]}
+          groom={{ corte: has('corte'), barba: has('barba'), bigode: has('bigode') }}
+        />
         <div className="pitch">
-          <h1>Deixe o leão na régua</h1>
-          <p>Escolha o que vai fazer hoje e marque seu horário.</p>
+          <h1>Juba <span>na régua</span></h1>
           <Alert>{error}</Alert>
-          <div className="picks" role="group" aria-label="Serviços">
-            {services.filter((s) => s.kind !== 'outro').slice(0, 6).map((s, i) => (
-              <motion.button
-                key={s.id} type="button" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)}
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.07 }} whileTap={{ scale: 0.95 }}
-              >
-                {s.name}
-              </motion.button>
+          <div className="picks" role="group" aria-label="Escolha os serviços">
+            {services.filter((s) => s.kind !== 'outro').slice(0, 6).map((s) => (
+              <button key={s.id} type="button" className="slats" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)}>{s.name}</button>
             ))}
           </div>
-          <motion.button type="button" className="btn dark" onClick={start} whileTap={{ scale: 0.97 }}>
+          <motion.button type="button" className="btn wide" onClick={start} whileTap={{ scale: 0.97 }}>
             {picked.length ? 'Escolher horário' : 'Agendar'}
           </motion.button>
         </div>

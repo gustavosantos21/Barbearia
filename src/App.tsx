@@ -21,7 +21,7 @@ function Header() {
   const { user } = useUser()
   const { pathname } = useLocation()
   return (
-    <header className={`top ${pathname === '/' ? 'on-gold' : ''}`}>
+    <header className={`top ${pathname === '/' ? 'over' : ''}`}>
       <Link to="/" className="brand">Barbearia Santos</Link>
       <nav>
         {user && user.role !== 'client' && <Link to="/painel">Painel</Link>}

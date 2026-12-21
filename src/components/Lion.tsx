@@ -1,120 +1,166 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { useId } from 'react'
+import { useEffect, useRef } from 'react'
+import { useReducedMotion } from 'motion/react'
+import file from '../assets/leao.bin?url'
 
 export interface Groom { corte?: boolean; barba?: boolean; bigode?: boolean }
 
-const ring = (n: number, offset = 0) => Array.from({ length: n }, (_, i) => offset + (360 / n) * i)
+/**
+ * O leão é o painel ripado da barbearia aceso por trás: cada ripa abre conforme a luz naquele ponto.
+ * leao.bin tem um byte por ponto: 2 bits de região (rosto, juba, barba, bigode) e 6 bits de luz.
+ */
+const COLS = 260, ROWS = 232, W = 1040, H = 1160
+const [FACE, MANE, BEARD, MOUSTACHE] = [0, 1, 2, 3]
 
-/** Mecha que nasce na origem e aponta para cima, com a ponta jogada para o lado. */
-const lock = (width: number, length: number, sweep: number) =>
-  `M${-width} 0C${-width * 1.25} ${-length * 0.45} ${-width * 0.5 + sweep * 0.3} ${-length * 0.8} ${sweep} ${-length}` +
-  `C${width * 0.9 + sweep * 0.4} ${-length * 0.72} ${width * 1.35} ${-length * 0.4} ${width} 0Z`
+let pending: Promise<Uint8Array> | undefined
+const load = () => (pending ??= fetch(file).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)))
 
-const BACK = ring(20).map((angle, i) => ({ angle, d: lock(30, i % 2 ? 176 : 192, angle < 180 ? 14 : -14) }))
-const FRONT = ring(18, 10).map((angle, i) => ({ angle, d: lock(27, i % 2 ? 142 : 152, angle < 180 ? 10 : -10) }))
-const BEARD = [-34, 34, -18, 18, 0].map((x) => ({ x, d: lock(21, 122 - Math.abs(x) * 0.9, x * 0.25) }))
-
-const FACE = 'M200 92C250 92 284 126 287 172C289 208 272 230 262 258C252 290 230 312 200 312C170 312 148 290 138 258C128 230 111 208 113 172C116 126 150 92 200 92Z'
-
-const MOUSTACHE = {
-  solto: 'M202 262C184 252 160 256 148 274C140 288 138 304 132 318C150 312 166 300 176 292C186 284 194 280 202 276Z',
-  feito: 'M202 260C182 250 162 256 148 268C136 278 120 276 116 260C108 282 126 296 148 292C166 288 184 284 202 274Z',
+/** Quanto o ponto está longe do rosto: 1 é o contorno dele. O corte apara a juba por essa medida. */
+const reach = new Float32Array(COLS * ROWS)
+{
+  const angle = [0, 0.5, 1, 1.5, 2, 2.4, 2.8, Math.PI], radius = [205, 215, 212, 200, 205, 232, 262, 278]
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = Math.abs(c * 4 + 2 - 520), y = (r * 5 + 2.5 - 520) / 1.12
+    const a = Math.atan2(x, -y)
+    const i = Math.min(angle.findIndex((v, n) => n > 0 && a <= v) - 1 >>> 0, 6)
+    const t = (a - angle[i]) / (angle[i + 1] - angle[i])
+    reach[r * COLS + c] = Math.hypot(x, y) / (radius[i] + (radius[i + 1] - radius[i]) * t)
+  }
 }
 
-/**
- * O leão da barbearia. Ele recebe os serviços escolhidos: a juba encurta com o corte,
- * a barba é aparada e o bigode ganha as pontas. As cores vêm de --mane, --mane-2 e --face.
- */
-export function Lion({ groom = {}, cheer = 0, className, title }: {
-  groom?: Groom; cheer?: number; className?: string; title?: string
+const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+const ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
+const DIM = [92, 58, 12], GOLD = [240, 170, 28], SHINE = [255, 232, 170]
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
+/** Do bronze apagado ao dourado e ao brilho, em 65 degraus prontos. */
+const RAMP = Array.from({ length: 65 }, (_, i) => {
+  const t = i / 64
+  return `rgb(${t < 0.7 ? mix(DIM, GOLD, t / 0.7) : mix(GOLD, SHINE, (t - 0.7) / 0.3)})`
+})
+
+export function Lion({ groom = {}, className, title, view = [0, 0, W, H], pitch = 5, progress, cheer = false }: {
+  groom?: Groom; className?: string; title?: string
+  /** Recorte do desenho que preenche o quadro: x, y, largura e altura, de um total de 1040 por 1160. */
+  view?: [number, number, number, number]
+  /** Distância entre as ripas, em pixels. */
+  pitch?: number
+  /** De 0 a 1: acende as ripas da esquerda para a direita. */
+  progress?: number
+  cheer?: boolean
 }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
   const still = useReducedMotion()
-  const id = useId()
-  const spring = still ? { duration: 0 } : ({ type: 'spring', stiffness: 170, damping: 15 } as const)
-  const mane = (list: typeof BACK, fill: string, cut: number) =>
-    list.map(({ angle, d }, i) => (
-      <g key={angle} transform={`translate(200 196) rotate(${angle})`}>
-        <motion.path
-          d={d} fill={fill}
-          initial={still ? false : { scaleY: 0.35 }}
-          animate={{ scaleY: groom.corte ? cut : 1 }}
-          style={{ originX: 0.5, originY: 1 }}
-          transition={{ ...spring, delay: still ? 0 : i * 0.014 }}
-        />
-      </g>
-    ))
-  const mirrored = (node: React.ReactNode) => (
-    <>
-      {node}
-      <g transform="matrix(-1 0 0 1 400 0)">{node}</g>
-    </>
-  )
-  return (
-    <svg viewBox="0 0 400 430" className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={!title}>
-      <defs>
-        <clipPath id={id}><path d={FACE} /></clipPath>
-      </defs>
-      <motion.g
-        key={cheer}
-        animate={still || !cheer ? undefined : { scale: [1, 1.07, 0.98, 1], rotate: [0, -2.5, 2, 0] }}
-        transition={{ duration: 0.7 }}
-        style={{ originX: 0.5, originY: 0.5 }}
-      >
-        <motion.g
-          animate={still ? undefined : { rotate: [-0.9, 0.9] }}
-          transition={{ duration: 3.4, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }}
-          style={{ originX: 0.5, originY: 0.46 }}
-        >
-          {mane(BACK, 'var(--mane)', 0.72)}
-          {mane(FRONT, 'var(--mane-2)', 0.8)}
-        </motion.g>
+  const goal = useRef({ corte: 0, barba: 0, bigode: 0, progress: 1 })
+  const wake = useRef(() => {})
+  goal.current = { corte: +!!groom.corte, barba: +!!groom.barba, bigode: +!!groom.bigode, progress: progress ?? 1 }
+  useEffect(() => { wake.current() }, [groom.corte, groom.barba, groom.bigode, progress])
 
-        {mirrored(<>
-          <circle cx="124" cy="112" r="31" fill="var(--face)" />
-          <circle cx="126" cy="115" r="17" fill="var(--mane)" />
-        </>)}
+  useEffect(() => {
+    const el = canvas.current!, ctx = el.getContext('2d')!
+    let data: Uint8Array | undefined, frame = 0, timer = 0, width = 0, height = 0, visible = true, alive = true
+    let start = 0, last = 0
+    const now = { ...goal.current }
+    if (progress !== undefined && !still) now.progress = 0
+    let sweep = -1 // início da passada de luz
 
-        {BEARD.map(({ x, d }, i) => (
-          <g key={x} transform={`translate(${200 + x} 282) rotate(180)`}>
-            <motion.path
-              d={d} fill={i === 4 ? 'var(--mane-2)' : 'var(--mane)'}
-              animate={{ scaleY: groom.barba ? 0.6 : 1, scaleX: groom.barba ? 1.08 : 1 }}
-              style={{ originX: 0.5, originY: 1 }}
-              transition={{ ...spring, delay: still ? 0 : i * 0.04 }}
-            />
-          </g>
-        ))}
+    const draw = (time: number) => {
+      frame = 0
+      if (!data || !alive || !width) return
+      start ||= time
+      const age = still ? 9 : (time - start) / 1000
+      const step = Math.min(0.05, (time - (last || time)) / 1000)
+      last = time
+      let moving = age < 1.9
+      for (const key of ['corte', 'barba', 'bigode', 'progress'] as const) {
+        const d = goal.current[key] - now[key]
+        if (!d) continue
+        now[key] = still || Math.abs(d) <= step * 1.5 ? goal.current[key] : now[key] + Math.sign(d) * step * 1.5
+        moving = true
+      }
+      const pass = sweep < 0 ? 9 : (time - sweep) / 1000
+      if (pass < 2) moving = true; else sweep = -1
+      const blink = pass > 1.1 && pass < 1.32 ? Math.sin(((pass - 1.1) / 0.22) * Math.PI) : 0
 
-        <path d={FACE} fill="var(--face)" />
-        <g clipPath={`url(#${id})`}>
-          <path d="M200 92H320V330H200Z" fill="var(--shade)" />
-          <path d="M176 92L168 150L176 232H224L232 150L224 92Z" fill="var(--light)" />
-          <path d="M190 92L200 138L210 92ZM160 92L178 126L182 92ZM240 92L222 126L218 92Z" fill="var(--mane-2)" />
-        </g>
+      ctx.clearRect(0, 0, width, height)
+      const [vx, vy, vw, vh] = view
+      const scale = Math.max(width / vw, height / vh)
+      const left = vx + (vw - width / scale) / 2, top = vy + (vh - height / scale) / 2
+      const count = Math.ceil(width / pitch)
+      const picked = goal.current.corte || goal.current.barba || goal.current.bigode
+      const first = Math.max(0, Math.floor(top / 5)), end = Math.min(ROWS, Math.ceil((top + height / scale) / 5))
+      const span = Math.max(1, Math.round(pitch / scale / 4))
+      for (let i = 0; i < count; i++) {
+        const cx = (i + 0.5) * pitch, at = cx / width
+        const col = Math.round((left + cx / scale) / 4 - span / 2)
+        ctx.fillStyle = '#16130d'
+        ctx.fillRect(cx - 0.5, 0, 1, height)
+        if (col < 0 || col + span > COLS) continue
+        // A abertura parte do meio do rosto para as pontas da juba.
+        const open = ease((age - 0.1 - Math.abs(left + cx / scale - 520) / 620) / 0.8)
+        if (!open) continue
+        const wave = (v: number) => ease(v * 1.5 - at * 0.5)
+        const cut = wave(now.corte), beard = wave(now.barba), tache = wave(now.bigode)
+        const lit = progress === undefined ? 1 : ease((now.progress - at) * 12 + 0.5)
+        const glow = pass < 2 ? Math.exp(-(((at - (pass / 1.5) * 1.5 + 0.2) / 0.13) ** 2)) : 0
 
-        {mirrored(<>
-          <path d="M118 158C136 146 162 154 182 178L178 188C160 172 140 168 122 174Z" fill="var(--ink)" />
-          <path d="M136 190C146 178 168 178 180 198C166 206 146 206 136 190Z" fill="var(--eye)" />
-          <motion.g
-            animate={still ? undefined : { scaleY: [1, 1, 0.08, 1] }}
-            transition={{ duration: 4.6, times: [0, 0.94, 0.97, 1], repeat: Infinity }}
-            style={{ originX: 0.5, originY: 0.5 }}
-          >
-            <circle cx="161" cy="192" r="8.5" fill="var(--ink)" />
-          </motion.g>
-        </>)}
+        let region = -1, tones: number[] = [], from = first
+        const flush = (r: number) => {
+          if (tones.length > 1) {
+            const on = region === MANE ? cut : region === BEARD ? beard : region === MOUSTACHE ? tache : 0
+            const base = region === FACE ? 0.74 : picked ? (region === MOUSTACHE ? 0.6 : 0.42) + on * (region === MOUSTACHE ? 0.28 : 0.38) : region === MOUSTACHE ? 0.74 : 0.56
+            const color = RAMP[Math.round(clamp((base + glow * 0.4 + (cheer ? 0.12 : 0)) * (0.3 + 0.7 * lit)) * 64)]
+            ctx.fillStyle = color
+            ctx.beginPath()
+            const tip = tones.length - 1
+            const y = (n: number) => ((from + n + (n === 0 ? 0 : n === tip ? 1 : 0.5)) * 5 - top) * scale
+            for (let n = 0; n < tones.length; n++) ctx.lineTo(cx - tones[n], y(n))
+            for (let n = tip; n >= 0; n--) ctx.lineTo(cx + tones[n], y(n))
+            ctx.fill()
+          }
+          tones = []; from = r
+        }
+        for (let r = first; r < end; r++) {
+          let light = 0
+          for (let s = 0; s < span; s++) light += data[r * COLS + col + s] & 63
+          light /= span * 63
+          const spot = r * COLS + col + (span >> 1), where = data[spot] >> 6
+          if (where === MANE && cut) light *= 1 - cut * ease((reach[spot] - 1.5) / 0.03)
+          if (where === MANE) light *= 1 + 0.35 * cut
+          if (where === BEARD) light *= (1 + 0.5 * beard) * (1 - beard * ease((r - 178) / 1.5))
+          if (where === MOUSTACHE) light *= 1 + 0.15 * tache
+          if (blink && r > 82 && r < 92 && where === FACE && Math.abs(Math.abs(col * 4 - 520) - 97) < 46) light *= 1 - blink
+          const half = clamp(light * (1 + glow * 0.35)) * pitch * 0.46 * open
+          if (half < 0.16) { if (region !== -1) flush(r + 1); region = -1; from = r + 1; continue }
+          if (where !== region) {
+            if (region !== -1) { tones.push(half); flush(r) }
+            region = where
+          }
+          tones.push(half)
+        }
+        flush(end)
+      }
+      if (moving && visible) frame = requestAnimationFrame(draw)
+      else last = 0
+    }
+    const run = () => { if (!frame && alive) frame = requestAnimationFrame(draw) }
+    wake.current = run
+    const size = new ResizeObserver(() => {
+      const ratio = Math.min(devicePixelRatio, 3)
+      width = el.clientWidth; height = el.clientHeight
+      el.width = Math.round(width * ratio); el.height = Math.round(height * ratio)
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      cancelAnimationFrame(frame); draw(performance.now())
+    })
+    size.observe(el)
+    const sight = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) run() })
+    sight.observe(el)
+    if (!still) {
+      const shine = () => { if (visible && !document.hidden) { sweep = performance.now(); run() } }
+      timer = window.setInterval(shine, cheer ? 3200 : 6500)
+      if (cheer) setTimeout(shine, 900)
+    }
+    void load().then((d) => { data = d; run() })
+    return () => { alive = false; cancelAnimationFrame(frame); clearInterval(timer); size.disconnect(); sight.disconnect() }
+  }, [still, pitch, cheer, view.join()])
 
-        <path d="M150 268C150 246 176 238 200 244C224 238 250 246 250 268C250 290 228 298 200 294C172 298 150 290 150 268Z" fill="var(--light)" />
-        <path d="M184 288Q200 300 216 288" fill="none" stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" />
-        <path d="M168 226C178 216 222 216 232 226C230 242 214 256 200 260C186 256 170 242 168 226Z" fill="var(--ink)" />
-        {mirrored(
-          <motion.path
-            fill="var(--mane)" initial={false}
-            animate={{ d: groom.bigode ? MOUSTACHE.feito : MOUSTACHE.solto }}
-            transition={spring}
-          />,
-        )}
-      </motion.g>
-    </svg>
-  )
+  return <canvas ref={canvas} className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={!title} />
 }

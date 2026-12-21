@@ -1,5 +1,5 @@
-import '@fontsource/bevan'
-import '@fontsource-variable/archivo'
+import '@fontsource-variable/big-shoulders'
+import '@fontsource-variable/instrument-sans'
 import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
