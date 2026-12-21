@@ -5,6 +5,7 @@ import { processJobs } from './calendar.ts'
 import type { Env } from './config.ts'
 import { account } from './routes/account.ts'
 import { admin } from './routes/admin.ts'
+import { backup } from './routes/backup.ts'
 import { client } from './routes/client.ts'
 import { google } from './routes/google.ts'
 import { plans } from './routes/plans.ts'
@@ -33,6 +34,7 @@ app.route('/staff', staff) // confere o acesso antes das rotas de team
 app.route('/staff', team)
 app.route('/admin', admin) // confere o acesso antes das rotas de plans
 app.route('/admin', plans)
+app.route('/admin/backup', backup)
 app.route('/google', google)
 
 app.notFound((c) => c.json({ error: 'Endereço não encontrado.' }, 404))

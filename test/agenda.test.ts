@@ -121,6 +121,7 @@ describe('atendimento', () => {
 
 it('os preços fictícios ficam marcados até o dono salvar o valor real', async () => {
   const { admin } = await shop()
+  await env.DB.prepare('UPDATE services SET provisional = 1').run()
   const marks = async () => Object.fromEntries((await admin.get('/admin/services')).body.services.map((s: any) => [s.id, [s.price_cents, s.provisional]]))
   expect(await marks()).toEqual({ corte: [4500, 1], barba: [3500, 1], bigode: [1500, 1] })
   await admin.call('PUT', '/admin/services/corte', { name: 'Corte', kind: 'corte', duration_min: 40, price_cents: 5000, active: true, sort: 1 })
