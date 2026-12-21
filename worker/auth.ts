@@ -80,6 +80,9 @@ export const openName = async (env: Env, id: string | null, nameEnc: string | nu
 export const openPhone = async (env: Env, id: string | null, phoneEnc: string | null) =>
   id && phoneEnc ? decryptOr(env, phoneEnc, field(id, 'phone')) : null
 
+export const openEmail = async (env: Env, id: string | null, emailEnc: string | null) =>
+  id && emailEnc ? decryptOr(env, emailEnc, field(id, 'email')) : null
+
 export const maskCpf = (cpf: string | null) => (cpf ? `***.***.${cpf.slice(6, 9)}-**` : null)
 
 export interface PersonalData { name?: string; email?: string; phone?: string; cpf?: string; birth?: string }

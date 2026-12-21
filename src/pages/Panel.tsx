@@ -9,10 +9,11 @@ import { Report } from './panel/Report'
 import { Services } from './panel/Services'
 import { Team } from './panel/Team'
 
-const TABS = [
+const OWNER = [
   ['', 'Agenda'], ['fechamento', 'Fechamento'], ['auditoria', 'Auditoria'],
   ['equipe', 'Equipe'], ['servicos', 'Serviços'], ['clientes', 'Clientes'],
-] as const
+]
+const BARBER = [['', 'Agenda'], ['fechamento', 'Meu fechamento'], ['equipe', 'Meus horários']]
 
 export default function Panel() {
   const { user } = useUser()
@@ -26,25 +27,23 @@ export default function Panel() {
   const here = pathname.split('/')[2] ?? ''
   return (
     <section className="page panel">
-      {admin && (
-        <nav ref={tabs} className="tabs" aria-label="Painel">
-          {TABS.map(([path, name]) => (
-            <NavLink key={path} to={path ? `/painel/${path}` : '/painel'} end={!path}>
-              {here === path && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
-              <span>{name}</span>
-            </NavLink>
-          ))}
-        </nav>
-      )}
+      <nav ref={tabs} className="tabs" aria-label="Painel">
+        {(admin ? OWNER : BARBER).map(([path, name]) => (
+          <NavLink key={path} to={path ? `/painel/${path}` : '/painel'} end={!path}>
+            {here === path && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+            <span>{name}</span>
+          </NavLink>
+        ))}
+      </nav>
       {admin && here !== 'servicos' && data?.services.some((s) => s.provisional) && (
         <p className="verdict bad" style={{ marginBottom: '1.6rem' }}>O site está com preços fictícios. <Link to="/painel/servicos">Pôr os valores reais</Link></p>
       )}
       <Routes>
         <Route index element={<Agenda />} />
+        <Route path="fechamento" element={<Report />} />
+        <Route path="equipe" element={<Team />} />
         {admin && <>
-          <Route path="fechamento" element={<Report />} />
           <Route path="auditoria" element={<Audit />} />
-          <Route path="equipe" element={<Team />} />
           <Route path="servicos" element={<Services />} />
           <Route path="clientes" element={<Clients />} />
         </>}

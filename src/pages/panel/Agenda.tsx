@@ -5,7 +5,7 @@ import { api, type Shop, type StaffAppointment } from '../../lib/api'
 import { addDays, brl, dateOf, fromCents, fromLocal, hour, longDay, maskPhone, minutes, names, noon, PAYMENTS, STATUS, sum, toCents, whatsapp } from '../../lib/format'
 import { useAction, useLoad, useShop, useUser } from '../../lib/state'
 
-type Open = { kind: 'close' | 'move' | 'cancel'; a: StaffAppointment } | { kind: 'walkin' } | null
+type Open = { kind: 'close' | 'move' | 'cancel' | 'reopen'; a: StaffAppointment } | { kind: 'walkin' } | null
 
 export function Agenda() {
   const { user } = useUser()
@@ -56,7 +56,8 @@ export function Agenda() {
                   <button type="button" className="btn small ghost" onClick={() => setOpen({ kind: 'cancel', a })}>Cancelar</button>
                 </> : <>
                   <span className="status">{STATUS[a.status]}{a.status === 'done' && `, ${brl(a.total_cents)} (${PAYMENTS[a.payment!]})`}</span>
-                  {admin && a.status !== 'cancelled' && <button type="button" className="btn small ghost" onClick={() => setOpen({ kind: 'close', a })}>Corrigir</button>}
+                  {a.status !== 'cancelled' && (admin || dateOf(a.starts_at) === dateOf(Date.now())) && <button type="button" className="btn small ghost" onClick={() => setOpen({ kind: 'close', a })}>Corrigir</button>}
+                  {admin && <button type="button" className="btn small ghost" onClick={() => setOpen({ kind: 'reopen', a })}>Reabrir</button>}
                 </>}
               </div>
             </motion.article>
@@ -66,6 +67,7 @@ export function Agenda() {
       {shop && open?.kind === 'close' && <Close a={open.a} shop={shop} onClose={() => setOpen(null)} onDone={done} />}
       {shop && open?.kind === 'move' && <Move a={open.a} shop={shop} onClose={() => setOpen(null)} onDone={done} />}
       {open?.kind === 'cancel' && <Cancel a={open.a} onClose={() => setOpen(null)} onDone={done} />}
+      {open?.kind === 'reopen' && <Reopen a={open.a} onClose={() => setOpen(null)} onDone={done} />}
       {shop && open?.kind === 'walkin' && <WalkIn date={date} shop={shop} admin={admin} onClose={() => setOpen(null)} onDone={done} />}
     </>
   )
@@ -163,6 +165,21 @@ function Cancel({ a, onClose, onDone }: Omit<Props, 'shop'>) {
         <Field label="Motivo" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} required />
         <Alert>{error}</Alert>
         <button className="btn danger" disabled={busy}>Cancelar atendimento</button>
+      </form>
+    </Dialog>
+  )
+}
+
+function Reopen({ a, onClose, onDone }: Omit<Props, 'shop'>) {
+  const { busy, error, run } = useAction()
+  const [note, setNote] = useState('')
+  return (
+    <Dialog title="Reabrir atendimento?" onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await api(`/staff/appointments/${a.id}/reopen`, { body: { note } }); onDone() }) }}>
+        <p>{a.client}, {hour(a.starts_at)}, volta a ficar marcado e pode ser movido, cancelado ou encerrado de novo.{a.status === 'done' && ` Os ${brl(a.total_cents)} saem do fechamento.`}</p>
+        <Field label="Motivo" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} required />
+        <Alert>{error}</Alert>
+        <button className="btn" disabled={busy}>Reabrir</button>
       </form>
     </Dialog>
   )

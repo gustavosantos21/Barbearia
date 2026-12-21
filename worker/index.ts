@@ -7,6 +7,7 @@ import { account } from './routes/account.ts'
 import { admin } from './routes/admin.ts'
 import { client } from './routes/client.ts'
 import { staff } from './routes/staff.ts'
+import { team } from './routes/team.ts'
 
 const app = new Hono<App>().basePath('/api')
 
@@ -26,7 +27,8 @@ app.use(async (c, next) => {
 
 app.route('/', account)
 app.route('/', client)
-app.route('/staff', staff)
+app.route('/staff', staff) // confere o acesso antes das rotas de team
+app.route('/staff', team)
 app.route('/admin', admin)
 
 app.notFound((c) => c.json({ error: 'Endereço não encontrado.' }, 404))

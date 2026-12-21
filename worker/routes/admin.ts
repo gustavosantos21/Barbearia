@@ -1,41 +1,15 @@
 import { Hono } from 'hono'
-import { mutate, verify, violates, type AuditRow } from '../audit.ts'
+import { event, mutate, verify, violates, type AuditRow } from '../audit.ts'
 import { insertUser, maskCpf, openName, openUser, passwordLink, requires, sealUser, type App, type UserRow } from '../auth.ts'
-import { calendarField, enqueue, serviceAccount, testCalendar } from '../calendar.ts'
-import { DAY, DEFAULT_HOURS } from '../config.ts'
-import { blindIndex, decryptOr, encrypt } from '../crypto.ts'
-import { isDate, nextDate, startOfDay } from '../time.ts'
+import { DEFAULT_HOURS } from '../config.ts'
+import { blindIndex } from '../crypto.ts'
 import { body } from '../validate.ts'
 import * as v from '../validate.ts'
-import { appointmentList, present, type ListedAppointment } from './staff.ts'
 
 export const admin = new Hono<App>()
 admin.use(requires('admin'))
 
-const event = (viewer: { id: string; role: string }, action: string, entity: string, entityId: string | null, data?: Record<string, unknown>) =>
-  ({ actorId: viewer.id, actorRole: viewer.role, action, entity, entityId, data })
-
 // ---------- Equipe ----------
-
-admin.get('/barbers', async (c) => {
-  const [barbers, hours, jobs, off] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT * FROM barbers ORDER BY active DESC, display_name'),
-    c.env.DB.prepare('SELECT * FROM barber_hours ORDER BY weekday'),
-    c.env.DB.prepare('SELECT barber_id, count(*) AS n, max(last_error) AS error FROM calendar_jobs GROUP BY barber_id'),
-    c.env.DB.prepare('SELECT * FROM time_off WHERE ends_at > ? ORDER BY starts_at').bind(Date.now()),
-  ])
-  type Barber = { id: string; user_id: string | null; display_name: string; calendar_enc: string | null; active: number }
-  return c.json({
-    serviceEmail: serviceAccount(c.env)?.client_email ?? null,
-    timeOff: off.results,
-    barbers: await Promise.all((barbers.results as Barber[]).map(async ({ calendar_enc, ...b }) => ({
-      ...b,
-      calendar: await decryptOr(c.env, calendar_enc, calendarField(b.id)),
-      hours: (hours.results as { barber_id: string }[]).filter((h) => h.barber_id === b.id),
-      pending: (jobs.results as { barber_id: string; n: number; error: string | null }[]).find((j) => j.barber_id === b.id) ?? null,
-    }))),
-  })
-})
 
 admin.post('/barbers', async (c) => {
   const who = c.get('viewer')
@@ -66,83 +40,30 @@ admin.post('/barbers', async (c) => {
   return c.json({ id, link }, 201)
 })
 
-admin.patch('/barbers/:id', async (c) => {
-  const who = c.get('viewer')
-  const id = c.req.param('id')
-  const b = await body(c)
-  const old = await c.env.DB.prepare('SELECT * FROM barbers WHERE id = ?').bind(id)
-    .first<{ active: number; calendar_enc: string | null }>()
-  if (!old) return v.fail(404, 'Barbeiro não encontrado.')
-  const name = v.str(b.name, 'o nome do barbeiro', 40, 2)
-  const calendar = b.calendar ? v.email(b.calendar) : null
-  const active = b.active ? 1 : 0
-  if (!Array.isArray(b.hours) || b.hours.length > 7) v.fail(400, 'Horários inválidos.')
-  const hours = (b.hours as Record<string, unknown>[]).map((h) => {
-    const opens = v.int(h.opens, 'abertura', 0, 1440)
-    const closes = v.int(h.closes, 'fechamento', 0, 1440)
-    if (closes <= opens || opens % 15 || closes % 15) v.fail(400, 'O fechamento precisa ser depois da abertura.')
-    let pause: [number | null, number | null] = [null, null]
-    if (h.break_start != null || h.break_end != null) {
-      const from = v.int(h.break_start, 'início da pausa', opens, closes)
-      pause = [from, v.int(h.break_end, 'fim da pausa', from + 1, closes)]
-    }
-    return [v.int(h.weekday, 'dia da semana', 0, 6), opens, closes, ...pause]
-  })
-  if (new Set(hours.map((h) => h[0])).size !== hours.length) v.fail(400, 'Dia da semana repetido.')
-  const { results: future } = await c.env.DB.prepare(
-    "SELECT id FROM appointments WHERE barber_id = ? AND status = 'scheduled' AND starts_at > ?",
-  ).bind(id, Date.now()).all<{ id: string }>()
-  if (!active && future.length) v.fail(409, `Passe ou cancele os ${future.length} horários marcados antes de desativar.`)
-
-  const oldCalendar = await decryptOr(c.env, old.calendar_enc, calendarField(id))
-  await mutate(c.env, [
-    c.env.DB.prepare('UPDATE barbers SET display_name = ?, active = ?, calendar_enc = ? WHERE id = ?')
-      .bind(name, active, calendar && (await encrypt(c.env, calendar, calendarField(id))), id),
-    c.env.DB.prepare('DELETE FROM barber_hours WHERE barber_id = ?').bind(id),
-    ...hours.map((h) => c.env.DB.prepare('INSERT INTO barber_hours VALUES (?, ?, ?, ?, ?, ?)').bind(id, ...h)),
-    // Agenda nova recebe também o que já estava marcado.
-    ...(calendar && calendar !== oldCalendar ? future.slice(0, 200).map((a) => enqueue(c.env, a.id, id)) : []),
-  ], event(who, 'equipe.barbeiro_alterado', 'barber', id, { nome: name, ativo: !!active, agenda_mudou: calendar !== oldCalendar, horarios: hours }))
-  return c.json({ ok: true })
-})
-
-admin.post('/barbers/:id/calendar-test', async (c) => {
-  const id = c.req.param('id')
-  const b = await c.env.DB.prepare('SELECT calendar_enc FROM barbers WHERE id = ?').bind(id).first<{ calendar_enc: string | null }>()
-  const calendar = await decryptOr(c.env, b?.calendar_enc ?? null, calendarField(id))
-  if (!calendar) return v.fail(400, 'Salve o e-mail da agenda antes de testar.')
+/** Link de senha do barbeiro, trocando o e-mail de acesso se ele mudou. */
+admin.post('/barbers/:id/access', async (c) => {
+  const row = await c.env.DB.prepare("SELECT u.* FROM users u JOIN barbers b ON b.user_id = u.id WHERE b.id = ? AND u.role = 'barber'")
+    .bind(c.req.param('id')).first<UserRow>()
+  if (!row) return v.fail(404, 'Barbeiro não encontrado.')
+  const email = v.email((await body(c)).email)
+  const changed = email !== (await openUser(c.env, row)).email
+  const { path, statement } = await passwordLink(c.env, row.id)
+  const cols = changed ? await sealUser(c.env, row.id, { email }) : null
   try {
-    await testCalendar(c.env, calendar)
+    await mutate(c.env, [
+      ...(cols ? [
+        c.env.DB.prepare('UPDATE users SET email_enc = ?, email_idx = ?, password_salt = NULL, password_hash = NULL WHERE id = ?')
+          .bind(cols.email_enc, cols.email_idx, row.id),
+        c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.id),
+        c.env.DB.prepare('DELETE FROM password_links WHERE user_id = ?').bind(row.id),
+      ] : []),
+      statement,
+    ], event(c.get('viewer'), 'equipe.acesso', 'user', row.id, { email: changed }))
   } catch (e) {
-    return v.fail(502, (e as Error).message)
+    if (violates(e, 'users.')) v.fail(409, 'Este e-mail já tem uma conta.')
+    throw e
   }
-  // Tenta de novo, já, tudo o que tinha falhado.
-  await c.env.DB.prepare('UPDATE calendar_jobs SET attempts = 0, next_at = ? WHERE barber_id = ?').bind(Date.now(), id).run()
-  return c.json({ ok: true })
-})
-
-admin.post('/time-off', async (c) => {
-  const who = c.get('viewer')
-  const b = await body(c)
-  if (!isDate(b.from) || !isDate(b.to) || b.to < b.from) return v.fail(400, 'Confira as datas da folga.')
-  const id = crypto.randomUUID()
-  const barber = b.barberId ? String(b.barberId) : null
-  const [from, to] = [startOfDay(b.from), startOfDay(nextDate(b.to))]
-  if (to - from > 370 * DAY) v.fail(400, 'Período longo demais.')
-  const reason = b.reason ? v.str(b.reason, 'o motivo', 80) : null
-  await mutate(c.env, [c.env.DB.prepare('INSERT INTO time_off VALUES (?, ?, ?, ?, ?)').bind(id, barber, from, to, reason)],
-    event(who, 'equipe.folga_incluida', 'time_off', id, { barbeiro: barber, de: b.from, ate: b.to }))
-  const n = await c.env.DB.prepare(
-    "SELECT count(*) AS n FROM appointments WHERE status = 'scheduled' AND starts_at < ? AND ends_at > ? AND (? IS NULL OR barber_id = ?)",
-  ).bind(to, from, barber, barber).first<{ n: number }>()
-  return c.json({ id, conflicts: n!.n }, 201)
-})
-
-admin.delete('/time-off/:id', async (c) => {
-  const id = c.req.param('id')
-  await mutate(c.env, [c.env.DB.prepare('DELETE FROM time_off WHERE id = ?').bind(id)],
-    event(c.get('viewer'), 'equipe.folga_removida', 'time_off', id))
-  return c.json({ ok: true })
+  return c.json({ link: path })
 })
 
 // ---------- Serviços ----------
@@ -202,7 +123,7 @@ admin.post('/clients/:id/reveal', async (c) => {
   return c.json({ cpf, birth })
 })
 
-/** CPF e e-mail só o administrador corrige. O e-mail entra na senha, então trocar exige senha nova. */
+/** O dono corrige qualquer dado do cliente. O e-mail entra na senha, então trocar exige senha nova. */
 admin.patch('/clients/:id', async (c) => {
   const id = c.req.param('id')
   const b = await body(c)
@@ -211,15 +132,20 @@ admin.patch('/clients/:id', async (c) => {
   const old = await openUser(c.env, row)
   const email = v.email(b.email)
   const cpf = b.cpf ? v.cpf(b.cpf) : old.cpf!
+  const name = v.str(b.name, 'o nome', 120, 3)
+  const phone = v.phone(b.phone)
+  const birth = b.birth ? v.birth(b.birth) : old.birth!
   const newEmail = email !== old.email
-  const cols: Record<string, string | null> = await sealUser(c.env, id, { email, cpf })
+  const cols: Record<string, string | null> = await sealUser(c.env, id, { name, phone, birth, email, cpf })
   if (newEmail) Object.assign(cols, { password_salt: null, password_hash: null })
   const access = newEmail ? await passwordLink(c.env, id) : null
   try {
     await mutate(c.env, [
       c.env.DB.prepare(`UPDATE users SET ${Object.keys(cols).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...Object.values(cols), id),
       ...(access ? [c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id), access.statement] : []),
-    ], event(c.get('viewer'), 'cliente.dados_corrigidos', 'user', id, { email: newEmail, cpf: cpf !== old.cpf }))
+    ], event(c.get('viewer'), 'cliente.dados_corrigidos', 'user', id, {
+      campos: Object.entries({ nome: name !== old.name, celular: phone !== old.phone, nascimento: birth !== old.birth, 'e-mail': newEmail, cpf: cpf !== old.cpf }).filter((x) => x[1]).map((x) => x[0]),
+    }))
   } catch (e) {
     if (violates(e, 'users.')) v.fail(409, 'Outra conta já usa este e-mail ou CPF.')
     throw e
@@ -235,32 +161,7 @@ admin.post('/users/:id/password-link', async (c) => {
   return c.json({ link: path })
 })
 
-// ---------- Fechamento e auditoria ----------
-
-admin.get('/report', async (c) => {
-  const { from, to } = c.req.query()
-  if (!isDate(from) || !isDate(to) || to < from) return v.fail(400, 'Confira o período.')
-  const [start, end] = [startOfDay(from), startOfDay(nextDate(to))]
-  if (end - start > 93 * DAY) v.fail(400, 'Escolha um período de até 3 meses.')
-  const offset = Math.max(0, Number(c.req.query('offset')) || 0)
-  const range = 'a.starts_at >= ? AND a.starts_at < ?'
-  const [barbers, payments, rows] = await c.env.DB.batch([
-    c.env.DB.prepare(
-      `SELECT b.id, b.display_name AS name, sum(a.status = 'done') AS done, sum(a.status = 'no_show') AS no_show,
-         sum(a.status = 'cancelled') AS cancelled, sum(a.status = 'scheduled' AND a.ends_at < ?) AS unclosed,
-         coalesce(sum(a.total_cents), 0) AS total
-       FROM appointments a JOIN barbers b ON b.id = a.barber_id WHERE ${range} GROUP BY b.id ORDER BY total DESC`,
-    ).bind(Date.now(), start, end),
-    c.env.DB.prepare(`SELECT payment, count(*) AS n, sum(total_cents) AS total FROM appointments a
-      WHERE ${range} AND status = 'done' GROUP BY payment ORDER BY total DESC`).bind(start, end),
-    c.env.DB.prepare(`${appointmentList} WHERE ${range} ORDER BY a.starts_at LIMIT 101 OFFSET ?`).bind(start, end, offset),
-  ])
-  const list = rows.results as unknown as ListedAppointment[]
-  return c.json({
-    barbers: barbers.results, payments: payments.results, more: list.length > 100,
-    appointments: await Promise.all(list.slice(0, 100).map((r) => present(c.env, r, false))),
-  })
-})
+// ---------- Auditoria ----------
 
 admin.get('/audit', async (c) => {
   const before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER

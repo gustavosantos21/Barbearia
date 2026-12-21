@@ -91,7 +91,7 @@ describe('conta', () => {
     const rafa = await barberLogin(barbers[0].link)
     expect((await rafa.get('/me')).body.user).toMatchObject({ role: 'barber', barberId: barbers[0].id })
     expect((await new Browser().post('/password-link', { token: barbers[0].link.split('#')[1] })).status).toBe(404)
-    expect((await rafa.get('/admin/report?from=2026-01-01&to=2026-01-02')).status).toBe(403)
+    expect((await rafa.get('/admin/clients')).status).toBe(403)
     expect((await (await newClient()).get('/staff/agenda?date=2026-01-01')).status).toBe(403)
     expect((await admin.get('/admin/audit')).status).toBe(200)
   })

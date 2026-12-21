@@ -138,28 +138,30 @@ export function NewPassword() {
 }
 
 export function Setup() {
+  const [recover, setRecover] = useState(false)
   const { busy, error, run } = useAction()
   const enter = useEnter()
   const submit = (e: FormEvent<HTMLFormElement>) => {
     const f = form(e)
     void run(async () => {
       checkPassword(f.password, f.again)
-      await api('/setup', { body: { token: f.token, name: f.name, email: f.email, phone: f.phone, password: await derivePassword(f.email, f.password) } })
+      await api('/setup', { body: { recover, token: f.token, name: f.name, email: f.email, phone: f.phone, password: await derivePassword(f.email, f.password) } })
       await enter()
     })
   }
   return (
     <section className="page narrow">
-      <h1>Primeiro acesso do dono</h1>
-      <p>Esta conta administra a barbearia. Só funciona uma vez.</p>
+      <h1>{recover ? 'Recuperar acesso do dono' : 'Primeiro acesso do dono'}</h1>
+      <p>{recover ? 'Use o código guardado quando o site foi publicado e o e-mail da conta do dono.' : 'Esta conta altera tudo na barbearia. Só pode ser criada uma vez.'}</p>
       <form onSubmit={submit}>
-        <Field label="Código de primeiro acesso" name="token" autoComplete="off" required />
-        <Field label="Nome completo" name="name" autoComplete="name" required />
+        <Field label="Código do dono" name="token" autoComplete="off" required />
+        {!recover && <Field label="Nome completo" name="name" autoComplete="name" required />}
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />
-        <Field label="Celular" name="phone" type="tel" onInput={mask(maskPhone)} required />
+        {!recover && <Field label="Celular" name="phone" type="tel" onInput={mask(maskPhone)} required />}
         <Passwords />
         <Alert>{error}</Alert>
-        <button className="btn" disabled={busy}>Criar conta do dono</button>
+        <button className="btn" disabled={busy}>{recover ? 'Trocar senha e entrar' : 'Criar conta do dono'}</button>
+        <button type="button" className="btn ghost" onClick={() => setRecover(!recover)}>{recover ? 'É o primeiro acesso' : 'Já tenho conta e perdi a senha'}</button>
       </form>
     </section>
   )
