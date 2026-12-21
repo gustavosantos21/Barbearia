@@ -257,7 +257,8 @@ code { overflow-wrap: anywhere; }
 dialog { border: 0; padding: 0; background: transparent; color: inherit; width: min(100%, 36rem); max-width: 100%; max-height: 100dvh; margin: auto auto 0; }
 dialog::backdrop { background: #12110f99; }
 .sheet { background: var(--bg); color: var(--fg); border-radius: 28px 28px 0 0; padding: 1.4rem 1.4rem max(1.6rem, env(safe-area-inset-bottom)); max-height: 92dvh; overflow-y: auto; }
-.sheet header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.sheet header { margin-bottom: 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.sheet h3 { margin-top: 1.3rem; }
 .sheet h2 { margin: 0; }
 .sheet .btn:not(.small) { width: 100%; }
 .close { flex: none; width: 46px; height: 46px; border: 1.5px solid var(--fg); border-radius: 50%; background: none; font-size: 1.5rem; line-height: 1; }

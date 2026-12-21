@@ -18,7 +18,7 @@ export function Clients() {
   }
   return (
     <>
-      <h1>Clientes</h1>
+      <div className="head"><h1>Clientes</h1></div>
       <form className="search" onSubmit={search}>
         <input name="q" aria-label="Buscar por CPF, celular ou e-mail" placeholder="CPF, celular ou e-mail completo" />
         <button className="btn small">Buscar</button>
