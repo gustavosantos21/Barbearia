@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "barbearia-santos",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "barbearia-santos",
+      // Troque pelo id mostrado em `npx wrangler d1 create barbearia-santos`.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  // Reenvia ao Google Agenda o que falhou e limpa sessões vencidas.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true }
+}

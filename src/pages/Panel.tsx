@@ -1,0 +1,47 @@
+import { motion } from 'motion/react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useUser } from '../lib/state'
+import { Agenda } from './panel/Agenda'
+import { Audit } from './panel/Audit'
+import { Clients } from './panel/Clients'
+import { Report } from './panel/Report'
+import { Services } from './panel/Services'
+import { Team } from './panel/Team'
+
+const TABS = [
+  ['', 'Agenda'], ['fechamento', 'Fechamento'], ['auditoria', 'Auditoria'],
+  ['equipe', 'Equipe'], ['servicos', 'Serviços'], ['clientes', 'Clientes'],
+] as const
+
+export default function Panel() {
+  const { user } = useUser()
+  const { pathname } = useLocation()
+  if (!user || user.role === 'client') return <Navigate to="/conta" replace />
+  const admin = user.role === 'admin'
+  const here = pathname.split('/')[2] ?? ''
+  return (
+    <section className="page panel">
+      {admin && (
+        <nav className="tabs" aria-label="Painel">
+          {TABS.map(([path, name]) => (
+            <NavLink key={path} to={`/painel/${path}`} end={!path}>
+              {here === path && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+              <span>{name}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
+      <Routes>
+        <Route index element={<Agenda />} />
+        {admin && <>
+          <Route path="fechamento" element={<Report />} />
+          <Route path="auditoria" element={<Audit />} />
+          <Route path="equipe" element={<Team />} />
+          <Route path="servicos" element={<Services />} />
+          <Route path="clientes" element={<Clients />} />
+        </>}
+        <Route path="*" element={<Navigate to="/painel" replace />} />
+      </Routes>
+    </section>
+  )
+}
