@@ -19,7 +19,7 @@ npm run chaves > .dev.vars
 npm run dev
 ```
 
-Abra `http://localhost:8787/primeiro-acesso` e use o `SETUP_TOKEN` que está no `.dev.vars` para criar a conta do dono. Depois inclua um barbeiro em **Equipe** e os preços em **Serviços**.
+Abra `http://localhost:8787/primeiro-acesso` e use o `SETUP_TOKEN` que está no `.dev.vars` para criar a conta do dono. Depois inclua um barbeiro em **Equipe** e troque os preços fictícios em **Serviços**.
 
 `npm test` roda os testes e `npm run check` confere os tipos.
 

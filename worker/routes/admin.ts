@@ -164,7 +164,7 @@ admin.put('/services/:id', async (c) => {
   }
   await mutate(c.env, [c.env.DB.prepare(
     `INSERT INTO services (id, name, kind, duration_min, price_cents, active, sort) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-     ON CONFLICT (id) DO UPDATE SET name = ?2, kind = ?3, duration_min = ?4, price_cents = ?5, active = ?6, sort = ?7`,
+     ON CONFLICT (id) DO UPDATE SET name = ?2, kind = ?3, duration_min = ?4, price_cents = ?5, active = ?6, sort = ?7, provisional = 0`,
   ).bind(id, ...Object.values(next))], event(c.get('viewer'), old ? 'servico.alterado' : 'servico.incluido', 'service', id, { antes: old, depois: next }))
   return c.json({ id })
 })

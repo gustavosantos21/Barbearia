@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
-import { useUser } from '../lib/state'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useLoad, useUser } from '../lib/state'
 import { Agenda } from './panel/Agenda'
 import { Audit } from './panel/Audit'
 import { Clients } from './panel/Clients'
@@ -20,6 +20,7 @@ export default function Panel() {
   const tabs = useRef<HTMLElement>(null)
   // No celular as abas rolam para o lado: deixa a aberta à vista.
   useEffect(() => { tabs.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [pathname])
+  const { data } = useLoad<{ services: { provisional: number }[] }>(user?.role === 'admin' ? '/admin/services' : null, [pathname])
   if (!user || user.role === 'client') return <Navigate to="/conta" replace />
   const admin = user.role === 'admin'
   const here = pathname.split('/')[2] ?? ''
@@ -34,6 +35,9 @@ export default function Panel() {
             </NavLink>
           ))}
         </nav>
+      )}
+      {admin && here !== 'servicos' && data?.services.some((s) => s.provisional) && (
+        <p className="verdict bad" style={{ marginBottom: '1.6rem' }}>O site está com preços fictícios. <Link to="/painel/servicos">Pôr os valores reais</Link></p>
       )}
       <Routes>
         <Route index element={<Agenda />} />
