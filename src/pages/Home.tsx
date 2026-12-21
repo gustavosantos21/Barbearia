@@ -7,10 +7,17 @@ import { Alert } from '../components/ui'
 import type { Service } from '../lib/api'
 import { fromIcon } from '../lib/iphone'
 import { readDraft, saveDraft } from '../lib/draft'
-import { brl, minutes, openingHours, whatsapp } from '../lib/format'
+import { brl, minutes, openingHours, phoneText, whatsapp } from '../lib/format'
 import { useShop } from '../lib/state'
 
-const MAP = 'https://www.google.com/maps/search/?api=1&query=Barbearia+Santos+Rua+Joaquim+Nabuco+865+S%C3%A3o+Jos%C3%A9+dos+Pinhais'
+const ROUTE = 'https://www.google.com/maps/dir/?api=1&destination=Barbearia+Santos+Rua+Joaquim+Nabuco+865+S%C3%A3o+Jos%C3%A9+dos+Pinhais'
+
+/** Planos do Club Santos, como no Instagram da barbearia. A assinatura é combinada pelo WhatsApp. */
+const PLANS = [
+  { name: 'Corte ilimitado', price_cents: 8990, about: 'Cabelo sempre alinhado.' },
+  { name: 'Barba ilimitada', price_cents: 9990, about: 'Fazer a barba em casa, nunca mais.' },
+  { name: 'Corte e barba ilimitado', price_cents: 15990, about: 'Visual completo em dia.', top: true },
+]
 
 function Band({ names }: { names: string[] }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -71,15 +78,31 @@ export function Home() {
         </ul>
       </section>
 
+      <section className="club" id="planos">
+        <Title as="h2" lines={['Club', 'Santos.']} />
+        <p>Um valor por mês, sem contar quantas vezes você vem. Todo plano dá desconto em serviços e produtos.</p>
+        <ul>
+          {PLANS.map((plan) => (
+            <li key={plan.name} className={plan.top ? 'card-gold' : undefined}>
+              {plan.top && <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }} />}
+              <div><h3>{plan.name}</h3><p>{plan.about}{plan.top && ' É o plano top da casa.'}</p></div>
+              <p className="price"><b>{brl(plan.price_cents)}</b> por mês</p>
+              {data && <a className="btn" href={whatsapp(data.shop.phone, `Oi! Quero saber mais sobre o plano ${plan.name} do Club Santos.`)} target="_blank" rel="noreferrer" aria-label={`Perguntar sobre o plano ${plan.name} no WhatsApp`}>Perguntar no WhatsApp</a>}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="block visit">
         <Title as="h2" lines={['Venha', 'visitar.']} />
         <div>
           <ul className="hours">
             {openingHours(data?.hours ?? []).map((h) => <li key={h.days}><span>{h.days}</span><b>{h.time}</b></li>)}
           </ul>
-          <p>Rua Joaquim Nabuco, 865<br />São José dos Pinhais, PR</p>
+          <p className="where">Rua Joaquim Nabuco, 865<br />São José dos Pinhais, PR</p>
+          {data && <p className="where"><a href={`tel:+${data.shop.phone}`}>{phoneText(data.shop.phone)}</a></p>}
           <p className="row">
-            <a className="btn ghost" href={MAP} target="_blank" rel="noreferrer">Abrir no mapa</a>
+            <a className="btn ghost" href={ROUTE} target="_blank" rel="noreferrer">Como chegar</a>
             {data && <a className="btn ghost" href={whatsapp(data.shop.phone)} target="_blank" rel="noreferrer">Chamar no WhatsApp</a>}
           </p>
         </div>
