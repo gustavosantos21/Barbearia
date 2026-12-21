@@ -28,8 +28,7 @@ export function TimePicker({ shop, services, barber, value, onChange, ignore = '
     <div>
       <div className="days" role="radiogroup" aria-label="Dia">
         {days.map((d) => (
-          <button key={d} type="button" role="radio" aria-checked={d === day} onClick={() => { jumped.current = true; setDay(d); onChange(null) }}>
-            {d === day && <motion.i layoutId="day" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+          <button key={d} type="button" role="radio" className="slats" aria-checked={d === day} onClick={() => { jumped.current = true; setDay(d); onChange(null) }}>
             <span>{d === shop.today ? 'Hoje' : WEEKDAYS[weekdayOf(d)].slice(0, 3)}</span><b>{Number(d.slice(8))}</b>
           </button>
         ))}
@@ -45,7 +44,7 @@ export function TimePicker({ shop, services, barber, value, onChange, ignore = '
               <div className="slots">
                 {slots.map((s, i) => (
                   <motion.button
-                    key={s.at} type="button" aria-pressed={s.at === value} onClick={() => onChange(s.at)} whileTap={{ scale: 0.93 }}
+                    key={s.at} type="button" className="slats" aria-pressed={s.at === value} onClick={() => onChange(s.at)} whileTap={{ scale: 0.93 }}
                     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.015 }}
                   >{hour(s.at)}</motion.button>
                 ))}
