@@ -3,14 +3,16 @@ import { requires, type App } from '../auth.ts'
 import { availability, book, cancel, getAppointment, lengthOf, move, pickServices } from '../booking.ts'
 import { DAY, MIN, RULES, SHOP } from '../config.ts'
 import { googleOn } from '../google.ts'
+import { isOpen, keyState } from '../launch.ts'
 import { isDate, localDate, nextDate, startOfDay } from '../time.ts'
 import { body, fail } from '../validate.ts'
 
 export const client = new Hono<App>()
 
 client.get('/public', async (c) => {
+  const [open, keys] = await Promise.all([isOpen(c.env, c.req.url), keyState(c.env)])
   const [services, barbers, hours, plans] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT id, name, kind, duration_min, price_cents FROM services WHERE active = 1 ORDER BY sort, name'),
+    c.env.DB.prepare('SELECT id, name, kind, duration_min, price_cents, provisional FROM services WHERE active = 1 ORDER BY sort, name'),
     c.env.DB.prepare('SELECT id, display_name AS name FROM barbers WHERE active = 1 ORDER BY display_name'),
     c.env.DB.prepare(`SELECT weekday, min(opens) AS opens, max(closes) AS closes
       FROM barber_hours h JOIN barbers b ON b.id = h.barber_id AND b.active = 1 GROUP BY weekday ORDER BY weekday`),
@@ -18,8 +20,11 @@ client.get('/public', async (c) => {
   ])
   const today = localDate(Date.now())
   return c.json({
-    shop: SHOP, services: services.results, barbers: barbers.results,
+    shop: SHOP, open, keys, barbers: barbers.results,
     hours: hours.results, google: googleOn(c.env),
+    // Preço fictício nunca aparece no site publicado.
+    services: (services.results as { price_cents: number | null; provisional: number }[])
+      .map(({ provisional, ...s }) => (provisional && !open ? { ...s, price_cents: null } : s)),
     plans: (plans.results as { services: string }[]).map((p) => ({ ...p, services: JSON.parse(p.services) })),
     today, lastDay: localDate(Date.now() + RULES.horizonDays * DAY), changeMin: RULES.changeMin,
   })
@@ -45,6 +50,7 @@ client.get('/appointments', requires(), async (c) => {
 })
 
 client.post('/appointments', requires(), async (c) => {
+  if (!(await isOpen(c.env, c.req.url))) return fail(409, 'O agendamento pelo site ainda não abriu.')
   const who = c.get('viewer')
   const b = await body(c)
   const services = await pickServices(c.env, b.services)

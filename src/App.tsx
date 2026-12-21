@@ -5,11 +5,12 @@ import { Mark } from './components/Mark'
 import { Shortcut } from './components/Shortcut'
 import { Pole } from './components/Stage'
 import { Loading } from './components/ui'
-import { UserProvider, useUser } from './lib/state'
+import { UserProvider, useShop, useUser } from './lib/state'
 import { wipe } from './lib/wipe'
 import { Account } from './pages/Account'
 import { Book } from './pages/Book'
 import { Home } from './pages/Home'
+import { Keys } from './pages/Keys'
 import { NewPassword, Privacy, Setup, SignIn, SignUp } from './pages/Access'
 
 const Panel = lazy(() => import('./pages/Panel'))
@@ -64,11 +65,13 @@ export function App() {
   const location = useLocation()
   // A tela mostrada só troca dentro da transição, para a antiga e a nova aparecerem juntas.
   const [shown, setShown] = useState(location)
+  const { data: shop, reload } = useShop()
   useEffect(() => {
     if (location === shown) return
     if (root(location.pathname) === root(shown.pathname)) return setShown(location)
     wipe(() => { setShown(location); scrollTo(0, 0) }, location.pathname === '/')
   }, [location])
+  if (shop && shop.keys !== 'ok') return <main><Keys lost={shop.keys === 'lost'} onCheck={reload} /></main>
   return (
     <MotionConfig reducedMotion="user">
       <UserProvider>
