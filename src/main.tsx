@@ -1,5 +1,5 @@
-import '@fontsource-variable/big-shoulders'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/host-grotesk'
+import '@fontsource-variable/bodoni-moda/wght-italic.css'
 import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

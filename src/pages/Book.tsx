@@ -1,15 +1,20 @@
-import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Lion } from '../components/Lion'
+import { Title } from '../components/Stage'
 import { TimePicker } from '../components/TimePicker'
 import { Alert, Loading } from '../components/ui'
 import { api } from '../lib/api'
 import { clearDraft, readDraft, saveDraft, type Draft } from '../lib/draft'
 import { brl, hour, longDay, minutes, sum } from '../lib/format'
 import { useAction, useShop, useUser } from '../lib/state'
+import { useTone, wipe, type Tone } from '../lib/wipe'
 
-const STEPS = ['Serviços', 'Barbeiro', 'Horário', 'Confirmar']
+const STEPS: { lines: string[]; tone: Tone; tilt: number }[] = [
+  { lines: ['O que', 'vamos', 'fazer?'], tone: 'paper', tilt: 14 },
+  { lines: ['Com', 'quem?'], tone: 'ink', tilt: -16 },
+  { lines: ['Que', 'horas?'], tone: 'gold', tilt: 38 },
+  { lines: ['Tudo', 'certo?'], tone: 'paper', tilt: -10 },
+]
 
 export function calendarLink(title: string, from: number, to: number, address: string) {
   const f = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '')
@@ -22,10 +27,10 @@ export function Book() {
   const go = useNavigate()
   const [draft, setDraft] = useState<Draft>(readDraft)
   const [step, setStep] = useState(() => (draft.at ? 3 : draft.services.length ? 1 : 0))
-  const [way, setWay] = useState(1)
   const [done, setDone] = useState(false)
   const action = useAction()
   useEffect(() => { if (!done) saveDraft(draft) }, [draft, done])
+  useTone(done ? 'ink' : STEPS[step].tone)
 
   if (error) return <section className="page narrow"><Alert>{error}</Alert></section>
   if (!shop) return <Loading />
@@ -33,52 +38,46 @@ export function Book() {
   const picked = shop.services.filter((s) => draft.services.includes(s.id))
   const length = picked.reduce((t, s) => t + s.duration_min, 0)
   const barber = shop.barbers.find((b) => b.id === draft.barber)
-  const has = (kind: string) => picked.some((s) => s.kind === kind)
-  const groom = { corte: has('corte'), barba: has('barba'), bigode: has('bigode') }
-  const to = (n: number) => { setWay(n > step ? 1 : -1); action.setError(''); setStep(n); scrollTo({ top: 0 }) }
+  const to = (n: number) => wipe(() => { action.setError(''); setStep(n); scrollTo(0, 0) }, n < step)
   const title = picked.map((s) => s.name).join(' + ')
 
   const confirm = () => {
     if (!user) return go('/entrar', { state: { back: '/agendar' } })
     void action.run(async () => {
       await api('/appointments', { body: { services: picked.map((s) => s.id), barberId: draft.barber, startsAt: draft.at } })
-      setDone(true); clearDraft()
+      wipe(() => { setDone(true); scrollTo(0, 0) }); clearDraft()
     })
   }
 
   if (done) return (
-    <section className="page narrow center success">
-      <Lion className="lion" groom={groom} view={[60, 20, 920, 1100]} cheer />
-      <motion.h1 initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', delay: 0.2 }}>Horário marcado</motion.h1>
-      <p><b>{title}</b><br />{longDay(draft.at!)}, às {hour(draft.at!)}</p>
-      <a className="btn" target="_blank" rel="noreferrer" href={calendarLink(`${title} na ${shop.shop.name}`, draft.at!, draft.at! + length * 60000, shop.shop.address)}>Pôr no meu Google Agenda</a>
-      <Link className="btn ghost" to="/conta">Ver meus horários</Link>
+    <section className="page booking success">
+      <i className="slot-done" data-pole="12" />
+      <Title lines={['Horário', 'marcado.']} />
+      <p className="when"><b>{title}</b><br />{longDay(draft.at!)}, às {hour(draft.at!)}</p>
+      <div className="row">
+        <a className="btn" target="_blank" rel="noreferrer" href={calendarLink(`${title} na ${shop.shop.name}`, draft.at!, draft.at! + length * 60000, shop.shop.address)}>Pôr no meu Google Agenda</a>
+        <Link className="btn ghost" to="/conta">Ver meus horários</Link>
+      </div>
     </section>
   )
 
   return (
-    <section className="page narrow booking">
-      <div className="progress">
-        <Lion className="gaze" groom={groom} view={[250, 335, 540, 200]} pitch={5} progress={(step + 1) / STEPS.length} />
-        <p>Etapa {step + 1} de {STEPS.length}</p>
-        <h1>{['O que vamos fazer?', 'Com quem?', 'Que horas?', 'Tudo certo?'][step]}</h1>
+    <section className="page booking" key={step}>
+      <i className="slot-step" data-flat data-pole={STEPS[step].tilt} />
+      <div className="ask">
+        <p aria-label={`Etapa ${step + 1} de ${STEPS.length}`} className="steps">{STEPS.map((_, i) => <i key={i} className={i <= step ? 'on' : undefined} />)}</p>
+        <Title lines={STEPS[step].lines} />
       </div>
-
-      <AnimatePresence mode="wait" custom={way} initial={false}>
-        <motion.div
-          key={step} custom={way}
-          variants={{ enter: (w: number) => ({ opacity: 0, x: 36 * w }), here: { opacity: 1, x: 0 }, leave: (w: number) => ({ opacity: 0, x: -36 * w }) }}
-          initial="enter" animate="here" exit="leave" transition={{ duration: 0.18 }}
-        >
+      <div className="answer">
           {step === 0 && (
             <div className="options">
               {shop.services.map((s) => {
                 const on = draft.services.includes(s.id)
                 return (
-                  <button key={s.id} type="button" className="slats" aria-pressed={on} onClick={() => setDraft({
+                  <button key={s.id} type="button" aria-pressed={on} onClick={() => setDraft({
                     ...draft, at: null, services: on ? draft.services.filter((x) => x !== s.id) : [...draft.services, s.id],
                   })}>
-                    <b>{s.name}</b><span>{minutes(s.duration_min)}</span><span>{brl(s.price_cents)}</span>
+                    <b>{s.name}</b><span>{minutes(s.duration_min)}<br />{brl(s.price_cents)}</span><i />
                   </button>
                 )
               })}
@@ -87,8 +86,8 @@ export function Book() {
           {step === 1 && (
             <div className="options">
               {[{ id: 'any', name: 'Qualquer barbeiro' }, ...shop.barbers].map((b) => (
-                <button key={b.id} type="button" className="slats" aria-pressed={draft.barber === b.id} onClick={() => { setDraft({ ...draft, barber: b.id, at: null }); to(2) }}>
-                  <b>{b.name}</b>{b.id === 'any' && <span>Mais opções de horário</span>}
+                <button key={b.id} type="button" aria-pressed={draft.barber === b.id} onClick={() => { setDraft({ ...draft, barber: b.id, at: null }); to(2) }}>
+                  <b>{b.name}</b>{b.id === 'any' && <span>Mais horários livres</span>}<i />
                 </button>
               ))}
             </div>
@@ -103,10 +102,9 @@ export function Book() {
               <div><dt>Onde</dt><dd>{shop.shop.address}</dd></div>
             </dl>
           )}
-        </motion.div>
-      </AnimatePresence>
+        <Alert>{action.error}</Alert>
+      </div>
 
-      <Alert>{action.error}</Alert>
       <div className="actions">
         {step > 0 && <button type="button" className="btn ghost" onClick={() => to(step - 1)}>Voltar</button>}
         {step < 3
