@@ -1,0 +1,7 @@
+# Copie para .dev.vars e rode `npm run chaves` para gerar valores próprios.
+# Nunca envie o .dev.vars para o GitHub.
+ENCRYPTION_KEYS="v1:<32 bytes em base64>"
+HASH_KEY="<32 bytes em base64>"
+SETUP_TOKEN="<código de primeiro acesso do dono>"
+# Opcional: conteúdo do arquivo JSON da conta de serviço do Google, em uma linha.
+GOOGLE_SERVICE_ACCOUNT=""

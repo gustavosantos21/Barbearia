@@ -1,0 +1,113 @@
+import { Hono } from 'hono'
+import { openName, openPhone, requires, type App, type Viewer } from '../auth.ts'
+import { book, cancel, complete, getAppointment, move, noShow, PAYMENTS, pickServices, SLOT } from '../booking.ts'
+import { DAY, type Env } from '../config.ts'
+import { decryptOr } from '../crypto.ts'
+import { isDate, nextDate, startOfDay } from '../time.ts'
+import { body, fail, int, str } from '../validate.ts'
+
+export const staff = new Hono<App>()
+staff.use(requires('barber', 'admin'))
+staff.use(async (c, next) => {
+  const who = c.get('viewer')
+  if (who.role === 'barber' && !who.barberId) fail(403, 'Seu acesso de barbeiro está desativado.')
+  await next()
+})
+
+const note = (v: unknown) => (v ? str(v, 'o motivo', 200) : null)
+
+export const appointmentList = `
+  SELECT a.*, b.display_name AS barber, u.name_enc, u.phone_enc, c.role AS created_role,
+    (SELECT json_group_array(json_object('id', service_id, 'name', service_name, 'price_cents', price_cents) ORDER BY rowid)
+     FROM appointment_items WHERE appointment_id = a.id AND revision = 1) AS booked,
+    (SELECT json_group_array(json_object('id', service_id, 'name', service_name, 'price_cents', price_cents) ORDER BY rowid)
+     FROM appointment_items WHERE appointment_id = a.id AND revision = a.revision AND phase = 'performed') AS performed
+  FROM appointments a JOIN barbers b ON b.id = a.barber_id
+  LEFT JOIN users u ON u.id = a.client_id JOIN users c ON c.id = a.created_by`
+
+export interface ListedAppointment {
+  id: string; client_id: string | null; guest_enc: string | null; name_enc: string | null; phone_enc: string | null
+  booked: string; performed: string; revision: number
+}
+export async function present(env: Env, a: ListedAppointment, withPhone = true) {
+  const { guest_enc, name_enc, phone_enc, booked, performed, ...rest } = a
+  return {
+    ...rest,
+    client: (await openName(env, a.client_id, name_enc)) ?? (await decryptOr(env, guest_enc, `appointments.guest:${a.id}`))
+      ?? (a.client_id ? 'Conta excluída' : 'Cliente avulso'),
+    phone: withPhone ? await openPhone(env, a.client_id, phone_enc) : undefined,
+    booked: JSON.parse(booked), performed: JSON.parse(performed),
+  }
+}
+
+staff.get('/agenda', async (c) => {
+  const who = c.get('viewer')
+  const { date } = c.req.query()
+  if (!isDate(date)) return fail(400, 'Data inválida.')
+  const barber = who.role === 'admin' ? c.req.query('barber') || null : who.barberId
+  const { results } = await c.env.DB.prepare(
+    `${appointmentList} WHERE a.starts_at >= ? AND a.starts_at < ? AND (? IS NULL OR a.barber_id = ?) ORDER BY a.starts_at, b.display_name`,
+  ).bind(startOfDay(date), startOfDay(nextDate(date)), barber, barber).all<ListedAppointment>()
+  return c.json({ appointments: await Promise.all(results.map((r) => present(c.env, r))) })
+})
+
+async function mine(env: Env, who: Viewer, id: string) {
+  const a = await getAppointment(env, id)
+  if (!a || (who.role !== 'admin' && a.barber_id !== who.barberId)) return fail(404, 'Agendamento não encontrado.')
+  return a
+}
+
+async function activeBarber(env: Env, id: unknown) {
+  const b = await env.DB.prepare('SELECT id FROM barbers WHERE id = ? AND active = 1').bind(String(id)).first<{ id: string }>()
+  return b?.id ?? fail(404, 'Barbeiro não encontrado.')
+}
+
+function when(v: unknown) {
+  const at = int(v, 'horário', Date.now() - DAY, Date.now() + 90 * DAY)
+  if (at % SLOT) fail(400, 'Use horários de 15 em 15 minutos.')
+  return at
+}
+
+/** Encaixe: cliente que chegou sem marcar também entra na conta do dia. */
+staff.post('/appointments', async (c) => {
+  const who = c.get('viewer')
+  const b = await body(c)
+  const barberId = who.role === 'admin' ? await activeBarber(c.env, b.barberId) : who.barberId!
+  const id = await book(c.env, who, {
+    clientId: null, guest: b.guest ? str(b.guest, 'o nome', 80) : undefined, barberId,
+    startsAt: when(b.startsAt), services: await pickServices(c.env, b.services),
+  })
+  return c.json({ id }, 201)
+})
+
+staff.post('/appointments/:id/complete', async (c) => {
+  const who = c.get('viewer')
+  const b = await body(c)
+  if (!PAYMENTS.includes(b.payment)) fail(400, 'Escolha a forma de pagamento.')
+  await complete(c.env, who, await mine(c.env, who, c.req.param('id')), {
+    services: await pickServices(c.env, b.services, true), totalCents: int(b.totalCents, 'valor cobrado', 0, 1_000_000),
+    payment: b.payment, note: note(b.note),
+  })
+  return c.json({ ok: true })
+})
+
+staff.post('/appointments/:id/no-show', async (c) => {
+  const who = c.get('viewer')
+  await noShow(c.env, who, await mine(c.env, who, c.req.param('id')), note((await body(c)).note))
+  return c.json({ ok: true })
+})
+
+staff.post('/appointments/:id/cancel', async (c) => {
+  const who = c.get('viewer')
+  await cancel(c.env, who, await mine(c.env, who, c.req.param('id')), str((await body(c)).note, 'o motivo', 200))
+  return c.json({ ok: true })
+})
+
+/** Passa o atendimento para outro barbeiro, outro horário, ou os dois. */
+staff.post('/appointments/:id/move', async (c) => {
+  const who = c.get('viewer')
+  const a = await mine(c.env, who, c.req.param('id'))
+  const b = await body(c)
+  await move(c.env, who, a, await activeBarber(c.env, b.barberId ?? a.barber_id), b.startsAt === undefined ? a.starts_at : when(b.startsAt))
+  return c.json({ ok: true })
+})
