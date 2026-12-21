@@ -2,5 +2,7 @@
   "name": "Barbearia Santos", "short_name": "Santos", "lang": "pt-BR",
   "start_url": "/", "display": "standalone",
   "background_color": "#ecebe6", "theme_color": "#ecebe6",
-  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" }]
 }

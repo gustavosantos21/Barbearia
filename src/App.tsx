@@ -2,6 +2,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Mark } from './components/Mark'
+import { Shortcut } from './components/Shortcut'
 import { Pole } from './components/Stage'
 import { Loading } from './components/ui'
 import { UserProvider, useUser } from './lib/state'
@@ -89,6 +90,7 @@ export function App() {
             </Routes>
           </Suspense>
         </main>
+        <Shortcut />
       </UserProvider>
     </MotionConfig>
   )
