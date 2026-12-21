@@ -1,5 +1,5 @@
-import '@fontsource/bevan'
-import '@fontsource-variable/archivo'
+import '@fontsource-variable/host-grotesk'
+import '@fontsource-variable/bodoni-moda/wght-italic.css'
 import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

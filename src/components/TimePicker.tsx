@@ -29,7 +29,6 @@ export function TimePicker({ shop, services, barber, value, onChange, ignore = '
       <div className="days" role="radiogroup" aria-label="Dia">
         {days.map((d) => (
           <button key={d} type="button" role="radio" aria-checked={d === day} onClick={() => { jumped.current = true; setDay(d); onChange(null) }}>
-            {d === day && <motion.i layoutId="day" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
             <span>{d === shop.today ? 'Hoje' : WEEKDAYS[weekdayOf(d)].slice(0, 3)}</span><b>{Number(d.slice(8))}</b>
           </button>
         ))}
