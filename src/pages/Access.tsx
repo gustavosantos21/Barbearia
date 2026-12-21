@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { Title } from '../components/Stage'
 import { Alert, Field, Loading } from '../components/ui'
 import { api, ApiError, derivePassword } from '../lib/api'
 import { maskCpf, maskPhone } from '../lib/format'
@@ -47,7 +48,8 @@ export function SignIn() {
   }
   return (
     <section className="page narrow">
-      <h1>Entrar</h1>
+      <i className="slot-step" data-flat data-pole="14" />
+      <Title lines={['Entre na', 'sua conta.']} />
       {state?.back === '/agendar' && <p>Falta pouco. Seu horário escolhido continua guardado.</p>}
       <form onSubmit={submit}>
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />
@@ -80,7 +82,8 @@ export function SignUp() {
   }
   return (
     <section className="page narrow">
-      <h1>Criar conta</h1>
+      <i className="slot-step" data-flat data-pole="-14" />
+      <Title lines={['Crie sua', 'conta.']} />
       <form onSubmit={submit}>
         <Field label="Nome completo" name="name" autoComplete="name" minLength={3} required />
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />

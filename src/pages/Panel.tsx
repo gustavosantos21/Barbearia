@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useUser } from '../lib/state'
 import { Agenda } from './panel/Agenda'
@@ -16,15 +17,18 @@ const TABS = [
 export default function Panel() {
   const { user } = useUser()
   const { pathname } = useLocation()
+  const tabs = useRef<HTMLElement>(null)
+  // No celular as abas rolam para o lado: deixa a aberta à vista.
+  useEffect(() => { tabs.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [pathname])
   if (!user || user.role === 'client') return <Navigate to="/conta" replace />
   const admin = user.role === 'admin'
   const here = pathname.split('/')[2] ?? ''
   return (
     <section className="page panel">
       {admin && (
-        <nav className="tabs" aria-label="Painel">
+        <nav ref={tabs} className="tabs" aria-label="Painel">
           {TABS.map(([path, name]) => (
-            <NavLink key={path} to={`/painel/${path}`} end={!path}>
+            <NavLink key={path} to={path ? `/painel/${path}` : '/painel'} end={!path}>
               {here === path && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
               <span>{name}</span>
             </NavLink>

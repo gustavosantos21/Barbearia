@@ -51,5 +51,5 @@ O limite disso: a criptografia protege contra vazamento do banco e de cópias de
 ## Código
 
 - `worker/`: API (Hono em Cloudflare Workers). Regras em `booking.ts`, auditoria em `audit.ts`, criptografia em `crypto.ts`, Google em `calendar.ts`. Prazos e limites em `config.ts`.
-- `src/`: telas em React com Motion.
+- `src/`: telas em React com Motion. O poste 3D (three.js) fica em `lib/pole3d.ts` e a troca de tela em `lib/wipe.ts`.
 - `migrations/`: banco D1 (SQLite).
