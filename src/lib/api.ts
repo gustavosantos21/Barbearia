@@ -48,6 +48,9 @@ export interface Service { id: string; name: string; kind: 'corte' | 'barba' | '
 export interface Shop {
   shop: { name: string; address: string; phone: string }
   plans: Plan[]; google: boolean
+  /** Só abre para clientes com os preços confirmados e um barbeiro na equipe. */
+  open: boolean
+  keys: 'ok' | 'new' | 'lost'
   services: Service[]; barbers: { id: string; name: string }[]; hours: { weekday: number; opens: number; closes: number }[]
   today: string; lastDay: string; changeMin: number
 }

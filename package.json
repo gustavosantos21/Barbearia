@@ -13,8 +13,7 @@
     "test": "vitest run",
     "chaves": "node scripts/chaves.mjs",
     "db:local": "wrangler d1 migrations apply DB --local",
-    "db:producao": "wrangler d1 migrations apply DB --remote",
-    "publicar": "npm run build && npm run db:producao && wrangler deploy"
+    "publicar": "npm run build && node scripts/publicar.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",

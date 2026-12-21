@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "barbearia-santos",
-      // Troque pelo id mostrado em `npx wrangler d1 create barbearia-santos`.
+      // scripts/publicar.mjs troca pelo id do banco da conta em que publica.
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
