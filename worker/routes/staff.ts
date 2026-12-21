@@ -22,7 +22,8 @@ export const appointmentList = `
     (SELECT json_group_array(json_object('id', service_id, 'name', service_name, 'price_cents', price_cents) ORDER BY rowid)
      FROM appointment_items WHERE appointment_id = a.id AND revision = 1) AS booked,
     (SELECT json_group_array(json_object('id', service_id, 'name', service_name, 'price_cents', price_cents, 'covered', covered) ORDER BY rowid)
-     FROM appointment_items WHERE appointment_id = a.id AND revision = a.revision AND phase = 'performed') AS performed, ${COVERAGE} AS plan
+     FROM appointment_items WHERE appointment_id = a.id AND revision = a.revision AND phase = 'performed') AS performed, ${COVERAGE} AS plan,
+    (SELECT status FROM reminders WHERE appointment_id = a.id AND starts_at = a.starts_at) AS reminder
   FROM appointments a JOIN barbers b ON b.id = a.barber_id
   LEFT JOIN users u ON u.id = a.client_id JOIN users c ON c.id = a.created_by`
 

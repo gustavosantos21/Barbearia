@@ -10,6 +10,7 @@ Agendamento online de corte, barba e bigode, com painel para os barbeiros, fecha
 - **Agenda da semana:** o painel abre na semana, de segunda a domingo, com os dias sem expediente marcados como folga.
 - **Assinaturas (Club Santos):** o dono registra a mensalidade recebida e o cliente corta à vontade por um mês. O que está no plano sai por R$ 0 no encerramento, e o resto é cobrado.
 - **Entrar com o Google:** opcional. [Como ligar](docs/LOGIN-GOOGLE.md).
+- **Lembrete no WhatsApp:** opcional, um dia antes, só para quem autorizou. [Custo e como ligar](docs/LEMBRETES.md).
 - **Google Agenda:** cada horário vai para a agenda do barbeiro escolhido. Compromisso pessoal marcado lá fecha o horário no site.
 
 ## Quem pode o quê
@@ -63,6 +64,7 @@ Abra `http://localhost:8787/primeiro-acesso` e use o `SETUP_TOKEN` que está no 
 - [Hospedagem: custos e passo a passo](docs/HOSPEDAGEM.md)
 - [Ligar o Google Agenda](docs/GOOGLE-AGENDA.md)
 - [Ligar o login com o Google](docs/LOGIN-GOOGLE.md)
+- [Ligar o lembrete no WhatsApp](docs/LEMBRETES.md)
 
 ## Como os dados são protegidos
 
@@ -93,6 +95,6 @@ O limite disso: a criptografia protege contra vazamento do banco e de cópias de
 
 ## Código
 
-- `worker/`: API (Hono em Cloudflare Workers). Regras em `booking.ts`, auditoria em `audit.ts`, criptografia em `crypto.ts`, Google em `calendar.ts`. Prazos e limites em `config.ts`.
+- `worker/`: API (Hono em Cloudflare Workers). Regras em `booking.ts`, auditoria em `audit.ts`, criptografia em `crypto.ts`, Google em `calendar.ts`, lembretes em `reminders.ts`. Prazos e limites em `config.ts`.
 - `src/`: telas em React com Motion. O poste 3D (three.js) fica em `lib/pole3d.ts` e a troca de tela em `lib/wipe.ts`.
 - `migrations/`: banco D1 (SQLite).

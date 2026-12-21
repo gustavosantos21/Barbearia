@@ -4,6 +4,7 @@ import { busyTimes, enqueue, type Busy } from './calendar.ts'
 import { DAY, MIN, RULES, type Env } from './config.ts'
 import { encrypt } from './crypto.ts'
 import { coveredServices } from './plans.ts'
+import { remind } from './reminders.ts'
 import { localDate, nextDate, startOfDay, weekday } from './time.ts'
 import { fail } from './validate.ts'
 
@@ -108,6 +109,7 @@ export async function book(env: Env, viewer: Viewer, input: {
       ...addItems(env, id, 1, 'booked', input.services),
       takeSlots(env, id, input.barberId, input.startsAt, endsAt),
       enqueue(env, id, input.barberId),
+      remind(env, id, input.startsAt),
     ], {
       actorId: viewer.id, actorRole: viewer.role, action: 'agendamento.criado', entity: 'appointment', entityId: id,
       data: { barbeiro: input.barberId, inicio: input.startsAt, servicos: input.services.map((s) => s.name), encaixe: !input.clientId },
@@ -160,7 +162,8 @@ export async function move(env: Env, viewer: Viewer, a: Appointment, barberId: s
   await change(env, viewer, a, barberId === a.barber_id ? 'agendamento.remarcado' : 'agendamento.transferido',
     { barber_id: barberId, starts_at: startsAt, ends_at: endsAt },
     { de: { barbeiro: a.barber_id, inicio: a.starts_at }, para: { barbeiro: barberId, inicio: startsAt } },
-    [freeSlots(env, a.id), takeSlots(env, a.id, barberId, startsAt, endsAt), enqueue(env, a.id, barberId)])
+    [freeSlots(env, a.id), takeSlots(env, a.id, barberId, startsAt, endsAt), enqueue(env, a.id, barberId),
+      ...(startsAt === a.starts_at ? [] : [remind(env, a.id, startsAt)])])
 }
 
 function mayClose(viewer: Viewer, a: Appointment, note: string | null) {

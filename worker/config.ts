@@ -7,6 +7,11 @@ export interface Env {
   /** Entrar com o Google. Sem os dois, o botão não aparece. */
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  /** Lembrete no WhatsApp. Sem os quatro, nada é enviado nem oferecido ao cliente. */
+  WHATSAPP_TOKEN?: string
+  WHATSAPP_PHONE_ID?: string
+  WHATSAPP_APP_SECRET?: string
+  WHATSAPP_VERIFY_TOKEN?: string
 }
 
 export const MIN = 60_000
@@ -27,13 +32,17 @@ export const RULES = {
   horizonDays: 30,
   /** Até quanto tempo antes o cliente pode cancelar ou remarcar sozinho. */
   changeMin: 120,
+  /** Quanto antes do horário o lembrete sai. */
+  reminderMin: 24 * 60,
+  /** Lembrete atrasado só sai se ainda der tempo de o cliente cancelar pelo site. */
+  reminderLastMin: 150,
   maxOpenPerClient: 3,
   sessionDays: 30,
   minimumAge: 16,
 }
 
 /** Mude ao alterar o texto de privacidade: fica gravado qual versão a pessoa aceitou. */
-export const CONSENT_VERSION = '2026-12-21'
+export const CONSENT_VERSION = '2026-12-21.2'
 
 /** Horário do Instagram: seg. a sex. 10h às 20h, sáb. 9h às 19h. */
 export const DEFAULT_HOURS = [

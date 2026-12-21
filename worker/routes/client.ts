@@ -3,6 +3,7 @@ import { requires, type App } from '../auth.ts'
 import { availability, book, cancel, getAppointment, lengthOf, move, pickServices } from '../booking.ts'
 import { DAY, MIN, RULES, SHOP } from '../config.ts'
 import { googleOn } from '../google.ts'
+import { remindersOn } from '../reminders.ts'
 import { isDate, localDate, nextDate, startOfDay } from '../time.ts'
 import { body, fail } from '../validate.ts'
 
@@ -19,7 +20,7 @@ client.get('/public', async (c) => {
   const today = localDate(Date.now())
   return c.json({
     shop: SHOP, services: services.results, barbers: barbers.results,
-    hours: hours.results, google: googleOn(c.env),
+    hours: hours.results, google: googleOn(c.env), reminders: remindersOn(c.env),
     plans: (plans.results as { services: string }[]).map((p) => ({ ...p, services: JSON.parse(p.services) })),
     today, lastDay: localDate(Date.now() + RULES.horizonDays * DAY), changeMin: RULES.changeMin,
   })

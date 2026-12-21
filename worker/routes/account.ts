@@ -6,6 +6,7 @@ import {
 } from '../auth.ts'
 import { CONSENT_VERSION, MIN } from '../config.ts'
 import { dropPending, pending, type GoogleUser } from '../google.ts'
+import { setReminders } from '../reminders.ts'
 import { periods } from '../plans.ts'
 import { blindIndex, hashPassword, sameText, sha256 } from '../crypto.ts'
 import { body } from '../validate.ts'
@@ -23,7 +24,7 @@ account.get('/me', async (c) => {
   const who = await viewer(c)
   if (!who) return c.json({ user: null })
   const row = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(who.id).first<UserRow>()
-  return c.json({ user: { ...(await openUser(c.env, row!)), barberId: who.barberId, periods: await periods(c.env, who.id) } })
+  return c.json({ user: { ...(await openUser(c.env, row!)), barberId: who.barberId, reminders: !!row!.reminders_at, periods: await periods(c.env, who.id) } })
 })
 
 account.post('/register', async (c) => {
@@ -160,6 +161,11 @@ account.patch('/me', requires(), async (c) => {
   return c.json({ ok: true })
 })
 
+account.put('/me/reminders', requires(), async (c) => {
+  await setReminders(c.env, c.get('viewer'), (await body(c)).on === true)
+  return c.json({ ok: true })
+})
+
 /** LGPD: a pessoa leva uma cópia de tudo o que guardamos sobre ela. */
 account.get('/me/export', requires(), async (c) => {
   const { id } = c.get('viewer')
@@ -176,7 +182,7 @@ account.get('/me/export', requires(), async (c) => {
   c.header('content-disposition', 'attachment; filename="meus-dados.json"')
   return c.json({
     conta: await openUser(c.env, row!), criada_em: row!.created_at,
-    aceite_privacidade: { versao: row!.consent_version, em: row!.consent_at }, agendamentos: results, assinatura: paid,
+    aceite_privacidade: { versao: row!.consent_version, em: row!.consent_at }, lembrete_whatsapp_autorizado_em: row!.reminders_at, agendamentos: results, assinatura: paid,
   })
 })
 
@@ -188,7 +194,7 @@ account.delete('/me', requires('client'), async (c) => {
   await mutate(c.env, [
     c.env.DB.prepare(
       `UPDATE users SET deleted_at = ?, name_enc = NULL, email_enc = NULL, phone_enc = NULL, cpf_enc = NULL, birth_enc = NULL,
-       email_idx = NULL, phone_idx = NULL, cpf_idx = NULL, google_idx = NULL, password_salt = NULL, password_hash = NULL WHERE id = ?`,
+       email_idx = NULL, phone_idx = NULL, cpf_idx = NULL, google_idx = NULL, password_salt = NULL, password_hash = NULL, reminders_at = NULL WHERE id = ?`,
     ).bind(Date.now(), id),
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM password_links WHERE user_id = ?').bind(id),
