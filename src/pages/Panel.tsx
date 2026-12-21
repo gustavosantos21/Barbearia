@@ -24,7 +24,7 @@ export default function Panel() {
       {admin && (
         <nav className="tabs" aria-label="Painel">
           {TABS.map(([path, name]) => (
-            <NavLink key={path} to={`/painel/${path}`} end={!path}>
+            <NavLink key={path} to={path ? `/painel/${path}` : '/painel'} end={!path}>
               {here === path && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
               <span>{name}</span>
             </NavLink>

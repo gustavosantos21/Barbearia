@@ -1,6 +1,6 @@
 {
   "name": "Barbearia Santos", "short_name": "Santos", "lang": "pt-BR",
   "start_url": "/", "display": "standalone",
-  "background_color": "#0f0e0c", "theme_color": "#dfa920",
+  "background_color": "#ecebe6", "theme_color": "#ecebe6",
   "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
