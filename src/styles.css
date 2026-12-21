@@ -5,7 +5,7 @@
   --pad: clamp(1.25rem, 4vw, 4rem);
   --out: cubic-bezier(.2, .8, .2, 1);
 }
-:root, .card-paper, .sheet {
+:root, .card-paper, .sheet, .screen {
   --bg: #ecebe6; --fg: #12110f; --dim: #5f5c55; --line: #12110f2b; --fill: #fbfaf7; --strong: #12110f; --on: #fff; --accent: #bb7900;
   color-scheme: light; accent-color: #12110f;
 }
@@ -18,6 +18,19 @@
   color-scheme: light;
 }
 .card-paper { --bg: #fbfaf7; }
+/* Aparelho no tema escuro: o fundo claro vira preto, e o que já era preto sobe um tom para continuar aparecendo. */
+@media (prefers-color-scheme: dark) {
+  :root, .card-paper, .card-ink, .sheet, .menu-screen, .end-page, .club, :root[data-tone=ink] {
+    --bg: #12110f; --fg: #f3f1ea; --dim: #a8a499; --line: #ffffff2e; --fill: #24221e; --strong: #f0aa1c; --on: #12110f; --accent: #f0aa1c;
+    color-scheme: dark; accent-color: #f0aa1c;
+  }
+  .card-ink, .sheet, .menu-screen, .end-page, .club, :root[data-tone=ink] { --bg: #211e19; --fill: #332f28; }
+  .card-paper { --bg: #38332a; }
+  :root[data-tone=gold] {
+    --bg: #35270a; --fg: #fbf0d8; --dim: #d0bc8e; --line: #f0aa1c4d; --fill: #4b3810; --strong: #f0aa1c; --on: #12110f; --accent: #f0aa1c;
+    color-scheme: dark; accent-color: #f0aa1c;
+  }
+}
 * { box-sizing: border-box; min-width: 0; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--fg); font: 17px/1.5 var(--display); overflow-x: clip; }
@@ -197,7 +210,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .slots button[aria-pressed=true] { background: var(--strong); color: var(--on); }
 .toggle span, .tabs span { position: relative; z-index: 1; }
 .toggle i, .tabs i { position: absolute; inset: 0; background: var(--strong); border-radius: inherit; }
-.toggle [aria-checked=true], .tabs [aria-current=page] { color: var(--on); }
+.toggle [aria-checked=true], .tabs a:has(i) { color: var(--on); }
 
 .actions { position: sticky; bottom: 0; z-index: 2; display: flex; gap: .6rem; margin: 1.4rem calc(-1 * var(--pad)) 0; padding: 1rem var(--pad) max(1.2rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 26%); }
 .actions .btn { min-height: 62px; font-size: 1.1rem; }
@@ -307,7 +320,7 @@ dialog::backdrop { background: #12110f99; }
 .sheet .lead { margin: -.4rem 0 .9rem; }
 .phone { --cut: linear-gradient(transparent, #000 22%); width: min(100%, 17rem); height: 10.8rem; margin: 0 auto .7rem; border: 7px solid var(--black); border-top: 0; border-radius: 0 0 38px 38px; background: var(--black); mask-image: var(--cut); font-size: .8rem; line-height: 1.3; user-select: none; }
 .phone.from-top { --cut: linear-gradient(#000 78%, transparent); border: 7px solid var(--black); border-bottom: 0; border-radius: 38px 38px 0 0; }
-.screen { position: relative; height: 100%; overflow: hidden; border-radius: 0 0 31px 31px; background: #dcdad3; }
+.screen { position: relative; height: 100%; overflow: hidden; border-radius: 0 0 31px 31px; background: #dcdad3; color: var(--fg); }
 .from-top .screen { border-radius: 31px 31px 0 0; }
 .mini { position: absolute; inset: 2.2rem 1rem auto; } .mini .mark { font-size: 1.3rem; }
 .mini p { margin: .2rem 0; font-size: 1.7rem; font-weight: 640; letter-spacing: -.04em; line-height: .95; } .mini em { font-family: var(--serif); font-weight: 440; color: var(--accent); }
@@ -392,4 +405,21 @@ dialog::backdrop { background: #12110f99; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; animation-duration: 1.6s !important; }
+}
+@media (prefers-color-scheme: dark) {
+  /* As listras brancas brilham demais no escuro e apagam o título que passa por cima. */
+  .pole { filter: brightness(.76); }
+  input::placeholder { color: #a39e92; }
+  .btn.ghost.danger { color: #ff9184; }
+  .alert, .verdict.bad { background: #4c1d17; color: #ffd3cc; }
+  .verdict { background: #1d3b28; color: #c3e8cf; }
+  .ticket .btn { background: var(--black); border-color: var(--black); color: var(--accent-gold); }
+  .ticket .btn.ghost { border-color: #12110f80; }
+  .week-day i { background: #ffffff0d; }
+  .week-day.off > div { background: repeating-linear-gradient(-45deg, #ffffff14 0 6px, transparent 6px 12px); }
+  .week-day hr { background: #ff6b5c; }
+  .event.done { background: #565044; }
+  .google { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+  .phone, .phone.from-top { border-color: #6b6557; background: #6b6557; }
+  dialog::backdrop { background: #000000b3; }
 }
