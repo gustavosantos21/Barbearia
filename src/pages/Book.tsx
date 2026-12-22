@@ -5,7 +5,7 @@ import { TimePicker } from '../components/TimePicker'
 import { Alert, Loading } from '../components/ui'
 import { api } from '../lib/api'
 import { clearDraft, readDraft, saveDraft, type Draft } from '../lib/draft'
-import { brl, coveredAt, due, hour, longDay, minutes, whatsapp } from '../lib/format'
+import { brl, coveredAt, dayBefore, due, hour, lapsed, longDay, minutes, whatsapp } from '../lib/format'
 import { useAction, useShop, useUser } from '../lib/state'
 import { useTone, wipe, type Tone } from '../lib/wipe'
 
@@ -45,6 +45,7 @@ export function Book() {
   const picked = shop.services.filter((s) => draft.services.includes(s.id))
   const length = picked.reduce((t, s) => t + s.duration_min, 0)
   const covered = coveredAt(user?.periods ?? [], draft.at ?? Date.now())
+  const expired = lapsed(user?.periods ?? [], draft.at ?? Date.now())
   const barber = shop.barbers.find((b) => b.id === draft.barber)
   const to = (n: number) => wipe(() => { action.setError(''); setStep(n); scrollTo(0, 0) }, n < step)
   const title = picked.map((s) => s.name).join(' + ')
@@ -77,6 +78,12 @@ export function Book() {
         <Title lines={STEPS[step].lines} />
       </div>
       <div className="answer">
+          {expired && (step === 0 || (step === 3 && picked.some((s) => expired.services.includes(s.id)))) && (
+            <p className="verdict bad renew" role="status">
+              {expired.ends_at > Date.now() ? `Sua assinatura vence em ${dayBefore(expired.ends_at)}, antes deste horário.` : `Sua assinatura venceu em ${dayBefore(expired.ends_at)}.`}{' '}
+              <a href={whatsapp(shop.shop.phone, `Oi! Quero renovar meu plano ${expired.name}.`)} target="_blank" rel="noreferrer">Renove pelo WhatsApp</a> ou pague o valor avulso.
+            </p>
+          )}
           {step === 0 && (
             <div className="options">
               {shop.services.map((s) => {

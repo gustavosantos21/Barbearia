@@ -39,6 +39,11 @@ export const sum = (items: { price_cents: number | null }[]) =>
 
 /** Serviços que a assinatura cobre numa data. */
 export const coveredAt = (periods: Period[], at: number) => periods.find((p) => p.starts_at <= at && p.ends_at > at)?.services ?? []
+/** Assinatura que não alcança a data. Depois de 90 dias parada, a pessoa já não é tratada como assinante. */
+export function lapsed(periods: Period[], at: number) {
+  const last = periods[0]
+  return last && last.ends_at <= at && at - last.ends_at < 90 * 864e5 ? last : null
+}
 /** Valor a pagar, já sem o que a assinatura cobre. */
 export function due(items: { id: string; price_cents: number | null }[], covered: string[]) {
   const rest = items.filter((i) => !covered.includes(i.id))

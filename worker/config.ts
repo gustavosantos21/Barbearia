@@ -14,7 +14,7 @@ export const DAY = 24 * 60 * MIN
 
 export const SHOP = {
   name: 'Barbearia Santos',
-  address: 'Rua Joaquim Nabuco, 865, São José dos Pinhais, PR',
+  address: 'Rua Joaquim Nabuco, 865, São Cristóvão, São José dos Pinhais, PR',
   phone: '5541998176216',
   timeZone: 'America/Sao_Paulo',
 }

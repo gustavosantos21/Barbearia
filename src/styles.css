@@ -271,6 +271,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .bars p { display: flex; justify-content: space-between; margin: 0; } .track { height: 12px; margin: .3rem 0; }
 .verdict { background: #dcefdf; color: #14432a; border-radius: 16px; padding: .75rem 1rem; }
 .verdict.bad { background: #fbe4df; color: #7d1a10; }
+.verdict.renew { margin: 0 0 1.2rem; }
 .search { grid-template-columns: 1fr auto; gap: .6rem; align-items: center; }
 .workday { border-bottom: 1px solid var(--line); padding: .35rem 0; }
 .times { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding-bottom: .5rem; }

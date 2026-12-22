@@ -50,7 +50,7 @@ function Header({ path }: { path: string }) {
                   </Link>
                 ))}
               </nav>
-              <p>Rua Joaquim Nabuco, 865, São José dos Pinhais</p>
+              <p>Rua Joaquim Nabuco, 865, São Cristóvão, São José dos Pinhais</p>
             </motion.div>
           )}
         </AnimatePresence>

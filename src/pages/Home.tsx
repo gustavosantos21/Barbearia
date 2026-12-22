@@ -66,7 +66,7 @@ export function Home() {
 
       <section className="about">
         <i className="slot-about" data-pole="24" />
-        <Statement>Na Rua Joaquim Nabuco, 865, desde 2023. Você marca pelo celular, escolhe quem vai te atender e chega na sua hora.</Statement>
+        <Statement>Na Rua Joaquim Nabuco, 865, no São Cristóvão, desde 2023. Você marca pelo celular, escolhe quem vai te atender e chega na sua hora.</Statement>
       </section>
 
       <section className="block">
@@ -97,7 +97,7 @@ export function Home() {
           <ul className="hours">
             {openingHours(data?.hours ?? []).map((h) => <li key={h.days}><span>{h.days}</span><b>{h.time}</b></li>)}
           </ul>
-          <p className="where">Rua Joaquim Nabuco, 865<br />São José dos Pinhais, PR</p>
+          <p className="where">Rua Joaquim Nabuco, 865<br />São Cristóvão, São José dos Pinhais, PR</p>
           {data && <p className="where"><a href={`tel:+${data.shop.phone}`}>{phoneText(data.shop.phone)}</a></p>}
           <p className="row">
             <a className="btn ghost" href={ROUTE} target="_blank" rel="noreferrer">Como chegar</a>
