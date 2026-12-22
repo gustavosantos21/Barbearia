@@ -71,7 +71,7 @@ if (demo) {
     writeFileSync(join(draft, 'dia.txt'), day)
     rmSync(bank, { recursive: true, force: true })
     renameSync(draft, bank)
-  }
+  } else migrate(bank) // o site pode ter sido atualizado no meio do dia
 } else migrate(bank)
 
 console.log('Ligando o site...')
