@@ -46,6 +46,10 @@ Com o site aberto, `node scripts/contas-teste.mjs` cria um dono, um barbeiro e u
 
 O banco e as chaves de teste ficam na pasta `.barbearia-santos` do seu usuário, então continuam lá quando você baixa uma versão nova. Apague essa pasta para começar do zero. Use só dados inventados: esta cópia é para teste.
 
+### Mostrar o site para alguém
+
+`Abrir demonstracao.cmd` abre outra cópia, em `http://localhost:8788`, com uma barbearia inventada em uso: três barbeiros, clientes, seis semanas de atendimentos, assinaturas em dia e vencidas. As contas de teste e as senhas são as mesmas. Os dados são refeitos uma vez por dia, para a semana mostrada ser a atual, e a cópia de teste não muda. Para apagar, feche a janela preta e exclua a pasta `demonstracao`, dentro de `.barbearia-santos`.
+
 ## Rodar no computador para programar
 
 Precisa do Node 22.19 ou mais novo.

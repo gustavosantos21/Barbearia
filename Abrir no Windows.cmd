@@ -18,7 +18,7 @@ if errorlevel 1 goto failed
 del ".local\node.zip"
 echo ok>".local\pronto"
 :run
-".local\%NAME%\node.exe" "scripts\local.mjs"
+".local\%NAME%\node.exe" "scripts\local.mjs" %*
 pause
 exit /b
 :extract
