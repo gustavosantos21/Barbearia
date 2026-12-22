@@ -31,7 +31,8 @@ const day = new Intl.DateTimeFormat('pt-BR', { timeZone: SHOP.timeZone, weekday:
 const time = new Intl.DateTimeFormat('pt-BR', { timeZone: SHOP.timeZone, hour: '2-digit', minute: '2-digit' })
 
 class WhatsAppError extends Error {
-  constructor(message: string, public final: boolean) { super(message) }
+  final: boolean
+  constructor(message: string, final: boolean) { super(message); this.final = final }
 }
 /** O número não recebe a mensagem, então insistir não adianta. O resto é problema da conta ou passageiro. */
 const FINAL = [131008, 131009, 131021, 131026, 131030, 131050]
