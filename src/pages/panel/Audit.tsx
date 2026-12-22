@@ -18,6 +18,7 @@ const ACTIONS: Record<string, string> = {
   'equipe.acesso': 'Gerou acesso de barbeiro', 'conta.acesso_recuperado': 'Recuperou o acesso do dono',
   'equipe.folga_incluida': 'Incluiu folga', 'equipe.folga_removida': 'Removeu folga',
   'assinatura.paga': 'Recebeu assinatura', 'assinatura.estornada': 'Estornou assinatura', 'plano.alterado': 'Alterou plano',
+  'conta.lembrete_ligado': 'Autorizou lembrete no WhatsApp', 'conta.lembrete_desligado': 'Desligou o lembrete no WhatsApp',
   'copia.baixada': 'Baixou cópia de segurança',
   'conta.google_ligado': 'Ligou a conta ao Google',
   'servico.incluido': 'Incluiu serviço', 'servico.alterado': 'Alterou serviço',

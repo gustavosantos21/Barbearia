@@ -4,6 +4,7 @@ import { availability, book, cancel, getAppointment, lengthOf, move, pickService
 import { DAY, MIN, RULES, SHOP } from '../config.ts'
 import { googleOn } from '../google.ts'
 import { isOpen, keyState } from '../launch.ts'
+import { remindersOn } from '../reminders.ts'
 import { isDate, localDate, nextDate, startOfDay } from '../time.ts'
 import { body, fail } from '../validate.ts'
 
@@ -21,7 +22,7 @@ client.get('/public', async (c) => {
   const today = localDate(Date.now())
   return c.json({
     shop: SHOP, open, keys, barbers: barbers.results,
-    hours: hours.results, google: googleOn(c.env),
+    hours: hours.results, google: googleOn(c.env), reminders: remindersOn(c.env),
     // Preço fictício nunca aparece no site publicado.
     services: (services.results as { price_cents: number | null; provisional: number }[])
       .map(({ provisional, ...s }) => (provisional && !open ? { ...s, price_cents: null } : s)),

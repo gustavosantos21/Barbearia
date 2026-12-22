@@ -216,11 +216,13 @@ export const Privacy = () => (
     <h2>Se você entrar com o Google</h2>
     <p>O Google nos informa só seu nome, seu e-mail e um código da sua conta. Não vemos sua senha, seus e-mails nem sua agenda, e nada é guardado antes de você aceitar este aviso.</p>
     <h2>Para que serve</h2>
-    <p>Nome e celular servem para atender você e falar sobre o horário. O CPF evita contas repetidas. A data de nascimento confirma a idade mínima de 16 anos.</p>
+    <p>Nome e celular servem para atender você e falar sobre o horário, inclusive nos lembretes que você autorizar. O CPF evita contas repetidas. A data de nascimento confirma a idade mínima de 16 anos.</p>
     <h2>Como protegemos</h2>
     <p>Esses dados ficam criptografados no banco. A senha é transformada no seu aparelho e nunca chega até nós. Quando alguém da administração abre um CPF completo, isso fica registrado.</p>
     <h2>Quem vê</h2>
     <p>O barbeiro vê seu nome e celular. No Google Agenda dele aparecem só seu primeiro nome, os serviços e o horário. O site fica hospedado na Cloudflare, que pode guardar os dados fora do Brasil.</p>
+    <h2>Lembrete no WhatsApp</h2>
+    <p>Só se você autorizar, mandamos um lembrete um dia antes do horário. Para isso, seu celular, seu primeiro nome, o dia, a hora e o nome do barbeiro passam pela Meta, dona do WhatsApp, que pode guardar os dados fora do Brasil. Para parar, use o botão da mensagem ou Minha conta.</p>
     <h2>Seus direitos</h2>
     <p>Em Minha conta você corrige seus dados, baixa uma cópia ou exclui a conta. Ao excluir, seus dados pessoais são apagados e o histórico de atendimentos fica sem identificação.</p>
   </section>
