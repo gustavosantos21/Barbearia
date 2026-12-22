@@ -291,8 +291,10 @@ dialog::backdrop { background: #12110f99; }
 .close { flex: none; width: 46px; height: 46px; border: 1.5px solid var(--fg); border-radius: 50%; background: none; font-size: 1.5rem; line-height: 1; }
 
 /* Semana da agenda */
-.week { overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: thin; }
+.week { --least: 100rem; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: thin; }
 .week-grid { display: grid; min-width: max-content; align-items: end; }
+/* No computador a semana inteira cabe na tela; no celular ela rola para o lado. */
+@media (min-width: 64rem) { .week { --least: 0rem; } .week-grid { min-width: 0; } }
 .week-hours { position: sticky; left: calc(-1 * var(--pad)); z-index: 3; background: var(--bg); margin-left: calc(-1 * var(--pad)); padding-left: var(--pad); box-sizing: content-box; }
 .week-hours span { position: absolute; right: .45rem; transform: translateY(-50%); font-size: .8rem; color: var(--dim); font-variant-numeric: tabular-nums; }
 .week-hours span:first-child { transform: none; }
