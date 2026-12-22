@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import type { App } from './auth.ts'
 import { processJobs } from './calendar.ts'
 import type { Env } from './config.ts'
+import { processReminders } from './reminders.ts'
 import { account } from './routes/account.ts'
 import { admin } from './routes/admin.ts'
 import { backup } from './routes/backup.ts'
@@ -11,8 +12,12 @@ import { google } from './routes/google.ts'
 import { plans } from './routes/plans.ts'
 import { staff } from './routes/staff.ts'
 import { team } from './routes/team.ts'
+import { whatsapp } from './routes/whatsapp.ts'
 
 const app = new Hono<App>().basePath('/api')
+
+// Antes da conferência de origem: quem chama é a Meta, e a prova é a assinatura.
+app.route('/whatsapp', whatsapp)
 
 app.use(async (c, next) => {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
@@ -48,6 +53,7 @@ export default {
   fetch: app.fetch,
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(processJobs(env))
+    ctx.waitUntil(processReminders(env))
     const now = Date.now()
     ctx.waitUntil(env.DB.batch(['sessions', 'password_links'].map((t) =>
       env.DB.prepare(`DELETE FROM ${t} WHERE expires_at < ?`).bind(now),

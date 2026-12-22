@@ -39,6 +39,8 @@ export interface User {
   cpf: string | null; birth: string | null; barberId: string | null
   /** Períodos pagos da assinatura, do mais novo para o mais antigo. */
   periods: Period[]
+  /** Autorizou o lembrete no WhatsApp. */
+  reminders: boolean
 }
 export interface Period { name: string; services: string[]; starts_at: number; ends_at: number }
 export interface Plan { id: string; name: string; price_cents: number; services: string[]; active?: number }
@@ -47,7 +49,7 @@ export interface WorkDay { date: string; opens: number | null; closes: number | 
 export interface Service { id: string; name: string; kind: 'corte' | 'barba' | 'bigode' | 'outro'; duration_min: number; price_cents: number | null }
 export interface Shop {
   shop: { name: string; address: string; phone: string }
-  plans: Plan[]; google: boolean
+  plans: Plan[]; google: boolean; reminders: boolean
   /** Só abre para clientes com os preços confirmados e um barbeiro na equipe. */
   open: boolean
   keys: 'ok' | 'new' | 'lost'
@@ -61,6 +63,7 @@ export interface StaffAppointment {
   id: string; starts_at: number; ends_at: number; status: Status; barber_id: string; barber: string; client: string; phone?: string | null
   booked: Item[]; performed: Item[]; list_cents: number | null; total_cents: number | null; payment: string | null; note: string | null
   created_role: string
+  reminder: 'waiting' | 'skipped' | 'sent' | 'delivered' | 'read' | 'failed' | null
   /** Assinatura que vale na data do atendimento. */
   plan: { name: string; services: string[] } | null
 }
